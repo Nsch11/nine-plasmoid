@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /*
     SPDX-FileCopyrightText: 2015 Eike Hein <hein@kde.org>
 

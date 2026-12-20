@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 import QtQuick 2.4
 import QtQuick.Controls
 import QtQuick.Layouts 1.1
@@ -18,8 +19,8 @@ Rectangle{
 
     radius: 5
     color: mouseItem.containsMouse ? Qt.rgba(0.7, 0.7, 0.7, 0.3) : Kirigami.Theme.backgroundColor
-    
-    smooth: true // Plasmoid.configuration.iconSmooth
+
+    smooth: true
     focus: true
 
     property alias text: lb.text

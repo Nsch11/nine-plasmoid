@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /*
     SPDX-FileCopyrightText: 2013 Aurélien Gâteau <agateau@kde.org>
     SPDX-FileCopyrightText: 2013-2015 Eike Hein <hein@kde.org>
@@ -36,7 +37,7 @@ function createFavoriteActions(i18n, favoriteModel, favoriteId) {
     }
 
 
-    if (favoriteModel.activities === undefined || !favoriteModel.activities.hasOwnProperty("runningActivities")
+    if (!favoriteModel.activities || !favoriteModel.activities.runningActivities
         || favoriteModel.activities.runningActivities.length <= 1) {
         var action = {};
 

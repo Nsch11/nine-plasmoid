@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /***************************************************************************
  *   Copyright (C) 2014-2015 by Eike Hein <hein@kde.org>                   *
  *                                                                         *
@@ -57,7 +58,11 @@ PlasmoidItem {
     property QtObject globalFavorites: rootModel.favoritesModel
     property QtObject systemFavorites: rootModel.systemFavoritesModel
 
-    Plasmoid.icon: Plasmoid.configuration.useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
+    Plasmoid.icon: {
+        const config = Plasmoid.configuration;
+        const custom = config.useCustomButtonImage && config.customButtonImage;
+        return (custom && custom.toString()) || config.icon || Qt.resolvedUrl("../images/nine.svg").toString();
+    }
 
     onSystemFavoritesChanged: {
         if (systemFavorites) {
@@ -78,20 +83,9 @@ PlasmoidItem {
         appletInterface: kicker
         showAllApps: true
         showRecentApps: true
+        recentOrdering: Plasmoid.configuration.recentOrdering
         showRecentDocs: Plasmoid.configuration.showRecentDocs
         showPowerSession: false
-
-        onShowRecentAppsChanged: {
-            Plasmoid.configuration.showRecentApps = showRecentApps;
-        }
-
-        onShowRecentDocsChanged: {
-            Plasmoid.configuration.showRecentDocs = showRecentDocs;
-        }
-
-        onRecentOrderingChanged: {
-            Plasmoid.configuration.recentOrdering = recentOrdering;
-        }
 
         Component.onCompleted: {
             favoritesModel.initForClient("org.kde.plasma.kicker.favorites.instance-" + Plasmoid.id)
@@ -109,7 +103,7 @@ PlasmoidItem {
         target: globalFavorites
 
         function onFavoritesChanged() {
-            Plasmoid.configuration.favoriteApps = target.favorites;
+            if (target) Plasmoid.configuration.favoriteApps = target.favorites;
         }
     }
 
@@ -162,6 +156,7 @@ PlasmoidItem {
 
          runners: {
              const blacklist = ["krunner_webshortcuts", "webshortcuts"];
+             if (!Plasmoid.configuration.enableShellRunner) blacklist.push("krunner_shell", "shell");
              function clean(list) {
                  return list.filter(function(r) { return blacklist.indexOf(r) === -1; });
              }

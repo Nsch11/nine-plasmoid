@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /***************************************************************************
  *   Copyright (C) 2014 by Weng Xuetian <wengxt@gmail.com>
  *   Copyright (C) 2013-2017 by Eike Hein <hein@kde.org>                   *
@@ -20,6 +21,7 @@
 
 import QtQuick 2.15
 import QtQuick.Layouts 1.15
+import QtQuick.Window 2.15
 import QtQuick.Controls 2.15
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -30,10 +32,11 @@ import org.kde.kquickcontrolsaddons 2.0
 
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as Plasma5Support
+import "AppOrder.js" as AppOrder
+import "code/Calculator.js" as Calculator
 import org.kde.kitemmodels 1.0 as KItemModels
 import org.kde.coreaddons 1.0 as KCoreAddons
 import "." as CustomUI
-import "code/UpdateChecker.js" as UpdateChecker
 
 PlasmaCore.Dialog {
     id: root
@@ -52,7 +55,7 @@ PlasmaCore.Dialog {
 
     // Ensure minimum dimensions to prevent empty dialog error
     width: Math.max(rootItem.width, 300)
-    height: Math.max(rootItem.height, 200)
+    height: Math.max(rootItem.menuHeight, 200)
 
     property int iconSize: {
         switch (Plasmoid.configuration.appsIconSize) {
@@ -87,13 +90,46 @@ PlasmaCore.Dialog {
     property int cellSizeHeight: iconSize + Kirigami.Units.gridUnit * 2 + (2 * Math.max(highlightItemSvg.margins.top + highlightItemSvg.margins.bottom, highlightItemSvg.margins.left + highlightItemSvg.margins.right))
     property int cellSizeWidth: cellSizeHeight + Kirigami.Units.gridUnit
 
+    // Home view only. Search results and category lists keep their native metrics.
+    readonly property int pageInset: 24
+    readonly property int homeColumn: 164
+    readonly property int pinnedIcon: [homeIcon, 48, 64, 72, 80][Plasmoid.configuration.pinnedIconSize] || homeIcon
+    readonly property int pinnedRow: Math.max(104, pinnedIcon + 52)
+    readonly property int homeRow: Math.max(104, homeIcon + 52)
+    readonly property bool twoLineLabels: Plasmoid.configuration.labels2lines
+    readonly property int homeIcon: [48, 64, 72, 80][Plasmoid.configuration.appsIconSize] || 64
+    readonly property int stripIconSize: homeIcon - 4
+    readonly property int stripCellHeight: stripIconSize + 48
+    readonly property int homeIconY: 12
+    readonly property int homeHeader: 32
+    readonly property int homeGap: 4
+    readonly property bool darkMenu: Kirigami.Theme.textColor.r > 0.5
+    readonly property color menuInk: darkMenu ? "#f4f5f7" : Kirigami.Theme.textColor
+    readonly property color menuSub: darkMenu ? "#bfc5cf" : root.colorWithAlpha(menuInk, 0.78)
+    readonly property color appInk: darkMenu ? "#e5e8ed" : Kirigami.Theme.textColor
+    readonly property color appHover: darkMenu ? "#2b2e34" : root.colorWithAlpha(Kirigami.Theme.highlightColor, 0.12)
+    readonly property color appFocus: darkMenu ? "#233449" : root.colorWithAlpha(Kirigami.Theme.highlightColor, 0.18)
+    readonly property color focusRing: darkMenu ? "#80bbff" : Kirigami.Theme.highlightColor
+    readonly property int tileLabelHeight: Math.ceil(tileMetrics.height) * (twoLineLabels ? 2 : 1)
+    readonly property int tileIconSize: Math.min(iconSize + 2 * Kirigami.Units.largeSpacing,
+                                                 cellSizeHeight - tileLabelHeight - 3 * Kirigami.Units.smallSpacing)
+    readonly property real sectionLabelSize: Kirigami.Theme.defaultFont.pointSize * 0.92
+    readonly property real tileLabelSize: Math.max(8, Kirigami.Theme.defaultFont.pointSize - 1.5)
+    readonly property int tileInset: Math.round((cellSizeHeight - tileIconSize - Kirigami.Units.smallSpacing - tileLabelHeight) / 2)
+    // Absolute-path raster icons do not have the transparent margin of the icon theme.
+    function appIconSide(source, size = homeIcon) {
+        const path = String(source || "");
+        return /^(?:file:|\/).*\.(png|jpg|webp)$/i.test(path) ? Math.round(size * 0.875) : size;
+    }
+    readonly property int recentAppsAreaHeight: Plasmoid.configuration.showRecentApps
+        ? homeHeader + homeGap + rootItem.recentRows * homeRow : 0
+
     property bool searching: (searchField.text != "")
 
     onSearchingChanged: {
         if (searching) {
-            view.currentIndex = 2;
+            view.clearSelection();
         } else {
-            view.currentIndex = 0;
             kicker.searchRunnerFilter = "all";
         }
     }
@@ -106,26 +142,12 @@ PlasmaCore.Dialog {
             rootItem.loadFolders();
             rootItem.loadAllAppsFolders();
             rootItem.loadLaunchCounts();
-            if (Plasmoid.configuration.allAppsViewMode === 2) {
+            if (rootItem.hasAllApps && Plasmoid.configuration.allAppsViewMode >= 2) {
                 ensureCategoryModel();
             }
-            if (weatherCard) {
-                weatherCard.updateWeather();
-            }
-            // Trigger periodic background update check (throttled to once per 24 hours)
-            if (UpdateChecker.shouldCheckForUpdates(Plasmoid.configuration)) {
-                UpdateChecker.checkForUpdates("1.3", function(result) {
-                    if (result.success) {
-                        UpdateChecker.recordLastCheckTime(Plasmoid.configuration);
-                        if (result.updateAvailable) {
-                            console.log("Update available: " + result.latestVersion);
-                            // Could trigger a subtle notification here
-                        }
-                    }
-                });
-            }
         } else {
-            view.currentIndex = 0;
+            searchField.clear();
+            kicker.searchRunnerFilter = "all";
         }
     }
 
@@ -153,11 +175,16 @@ PlasmaCore.Dialog {
         searchDebounce.stop();
         searchField.text = "";
         searchField.focus = true;
-        view.currentIndex = 0;
+        categoryBar.selected = null;
+        categoryBar.moveTo(0);
+        view.currentIndex = rootItem.startPage;
         globalFavoritesGrid.currentIndex = -1;
+        recentAppsListView.currentIndex = -1;
+        recentAppsListView.positionViewAtBeginning();
         documentsGrid.currentIndex = -1;
         allAppsGrid.currentIndex = -1;
         rootItem.pinnedCurrentPage = 0;
+        homeViewport.contentY = 0;
         kicker.searchRunnerFilter = "all";
         folderContentPopup.visible = false;
         createFolderOverlay.visible = false;
@@ -174,13 +201,17 @@ PlasmaCore.Dialog {
         var offset = Kirigami.Units.smallSpacing;
 
         // Fall back to bottom-left of screen area when the applet is on the desktop or floating.
-        var x = offset;
-        var y = screen.height - height - offset;
+        var x = screen.x + offset;
+        var y = screen.y + screen.height - height - offset;
         var appletTopLeft;
         var horizMidPoint;
         var vertMidPoint;
 
-        if (Plasmoid.configuration.displayPosition === 1) {
+        if (Plasmoid.configuration.displayPosition === 3) {
+            appletTopLeft = parent.mapToGlobal(0, 0);
+            x = Math.max(screen.x, Math.min(appletTopLeft.x, screen.x + screen.width - width));
+            y = screen.y + screen.height - height - offset - panelSvg.margins.top;
+        } else if (Plasmoid.configuration.displayPosition === 1) {
             horizMidPoint = screen.x + (screen.width / 2);
             vertMidPoint = screen.y + (screen.height / 2);
             x = horizMidPoint - width / 2;
@@ -189,7 +220,8 @@ PlasmaCore.Dialog {
             horizMidPoint = screen.x + (screen.width / 2);
             vertMidPoint = screen.y + (screen.height / 2);
             x = horizMidPoint - width / 2;
-            y = screen.y + screen.height - height - offset - panelSvg.margins.top;
+            // The available screen already ends at the panel's upper edge.
+            y = screen.y + screen.height - height;
         } else if (Plasmoid.location === PlasmaCore.Types.BottomEdge) {
             horizMidPoint = screen.x + (screen.width / 2);
             appletTopLeft = parent.mapToGlobal(0, 0);
@@ -203,15 +235,16 @@ PlasmaCore.Dialog {
         } else if (Plasmoid.location === PlasmaCore.Types.LeftEdge) {
             vertMidPoint = screen.y + (screen.height / 2);
             appletTopLeft = parent.mapToGlobal(0, 0);
-            x = appletTopLeft.x * 2 + parent.width + panelSvg.margins.right + offset;
-            y = screen.y + (appletTopLeft.y < vertMidPoint) ? screen.y + offset : (screen.y + screen.height) - height - offset;
+            x = screen.x + offset;
+            y = (appletTopLeft.y < vertMidPoint) ? screen.y + offset : screen.y + screen.height - height - offset;
         } else if (Plasmoid.location === PlasmaCore.Types.RightEdge) {
             vertMidPoint = screen.y + (screen.height / 2);
             appletTopLeft = parent.mapToGlobal(0, 0);
-            x = appletTopLeft.x - panelSvg.margins.left - offset - width;
-            y = screen.y + (appletTopLeft.y < vertMidPoint) ? screen.y + offset : (screen.y + screen.height) - height - offset;
+            x = screen.x + screen.width - width - offset;
+            y = (appletTopLeft.y < vertMidPoint) ? screen.y + offset : screen.y + screen.height - height - offset;
         }
-        return Qt.point(x, y);
+        return Qt.point(Math.max(screen.x, Math.min(x, screen.x + screen.width - width)),
+                        Math.max(screen.y, Math.min(y, screen.y + screen.height - height)));
     }
 
     function colorWithAlpha(color: color, alpha: real): color {
@@ -220,20 +253,74 @@ PlasmaCore.Dialog {
 
     mainItem: FocusScope {
         id: rootItem
+        // Plasma supplies the translucent surface, its blur and the only outer frame.
+        readonly property int widthComputed: columns * Math.min(root.homeColumn, Math.floor(usableWidth / columns))
+        // Leave room for Plasma's frame. Never overwrite the preferences on a smaller display.
+        readonly property bool pinsShown: Plasmoid.configuration.showPinned
+        readonly property bool manualPins: Plasmoid.configuration.pinnedSortMode === 0
+        readonly property bool hasHome: pinsShown || Plasmoid.configuration.showRecentApps
+            || Plasmoid.configuration.showRecentDocs || Plasmoid.configuration.showWeather
+        // Always leave a usable page, even if every section has been disabled.
+        readonly property bool hasAllApps: !hasHome || Plasmoid.configuration.showAllApps
+        readonly property bool canSwitchPage: hasHome && hasAllApps
+        readonly property int startPage: !hasHome || (hasAllApps && Plasmoid.configuration.startView === 1) ? 1 : 0
+        readonly property int frameAllowance: 16
+        readonly property int usableWidth: Math.max(1, (kicker.availableScreenRect.width || 1280)
+            - 2 * root.pageInset - frameAllowance)
+        readonly property int columns: Math.max(1, Math.min(Plasmoid.configuration.numberColumns,
+            Math.floor(usableWidth / 120)))
+        readonly property bool hasCategories: hasAllApps && Plasmoid.configuration.allAppsViewMode >= 2
+        readonly property int navSpace: canSwitchPage || hasCategories ? root.homeHeader + 4 : 0
+        readonly property int bottomArea: navSpace + 12 + footer.height
+        readonly property int pageLimit: Math.max(1, (kicker.availableScreenRect.height || 1000)
+            - frameAllowance - view.y - bottomArea)
+        readonly property int folderHeight: pinsShown && pinnedFoldersData.length
+            ? Math.ceil(pinnedFoldersData.length / columns) * root.cellSizeHeight + root.homeGap : 0
+        readonly property int fixedHomeHeight: (pinsShown ? root.homeHeader + root.homeGap + folderHeight : 0)
+            + (Plasmoid.configuration.showWeather ? weatherCard.height + (pinsShown ? root.homeGap : 0) : 0)
+        readonly property int paginationHeight: Kirigami.Units.gridUnit + root.homeGap
+        readonly property int recentHeaderHeight: Plasmoid.configuration.showRecentApps ? root.homeHeader + root.homeGap : 0
+        readonly property int docsHeaderHeight: butttonActionAllApps.implicitHeight + Kirigami.Units.largeSpacing * 2
+        readonly property int docsCellHeight: root.docsIconSize + Kirigami.Units.largeSpacing * 2
+        readonly property int recentGap: (pinsShown || Plasmoid.configuration.showWeather)
+            && (Plasmoid.configuration.showRecentApps || Plasmoid.configuration.showRecentDocs) ? root.homeGap : 0
+        readonly property int minimumRecent: recentHeaderHeight + (Plasmoid.configuration.showRecentApps ? root.homeRow : 0)
 
-
-        property int widthComputed: root.cellSizeWidth * Plasmoid.configuration.numberColumns + Kirigami.Units.gridUnit * 2
+        // Reserve one row for each enabled section before allocating extra rows.
+        readonly property int pinnedVisibleRows: {
+            const total = Math.ceil(globalFavoritesGrid.count / columns);
+            const wanted = Math.min(Plasmoid.configuration.numberRows, total);
+            let budget = pageLimit - fixedHomeHeight - recentGap - minimumRecent
+                - (Plasmoid.configuration.showRecentDocs ? docsHeaderHeight + docsCellHeight : 0);
+            if (total > wanted || total * root.pinnedRow > budget) budget -= paginationHeight;
+            return Math.max(1, Math.min(wanted, Math.floor(budget / root.pinnedRow)));
+        }
+        readonly property int topSectionsHeight: fixedHomeHeight + globalFavoritesGrid.height
+            + (pinnedTotalPages > 1 ? paginationHeight : 0)
+        readonly property int recentBudget: pageLimit - topSectionsHeight - recentGap
+        readonly property int docsRows: Plasmoid.configuration.showRecentDocs
+            ? Math.max(1, Math.min(3, Math.floor((recentBudget - minimumRecent - docsHeaderHeight) / docsCellHeight))) : 0
+        readonly property int docsHeight: docsRows ? docsHeaderHeight + docsRows * docsCellHeight : 0
+        readonly property int recentRows: Math.max(1, Math.min(3,
+            Math.floor((recentBudget - docsHeight - recentHeaderHeight) / root.homeRow)))
+        readonly property int minimumPageHeight: root.homeHeader + Math.max(
+            root.cellSizeHeight + Kirigami.Units.largeSpacing * 2,
+            root.stripCellHeight + 32 + Kirigami.Units.smallSpacing + 8 + 20)
+        readonly property int naturalHomeHeight: topSectionsHeight + docsContainer.height + recentGap
+        readonly property int pageHeight: Math.min(pageLimit, Math.max(minimumPageHeight,
+            hasHome ? naturalHomeHeight : root.homeHeader + 5 * root.homeRow))
 
         property int pinnedCurrentPage: 0
-        property int pinnedItemsPerPage: Plasmoid.configuration.numberColumns * Plasmoid.configuration.numberRows
+        readonly property int pinnedItemsPerPage: columns * pinnedVisibleRows
         property bool ctrlHeld: false
-        property int pinnedTotalPages: globalFavoritesGrid.count > 0
-            ? Math.max(1, Math.ceil(globalFavoritesGrid.count / pinnedItemsPerPage))
-            : 1
+        readonly property int pinnedTotalPages: pinsShown ? Math.max(1, Math.ceil(globalFavoritesGrid.count / pinnedItemsPerPage)) : 1
 
-        onPinnedCurrentPageChanged: {
-            globalFavoritesGrid.positionAtIndex(pinnedCurrentPage * pinnedItemsPerPage);
+        function positionPins() {
+            if (globalFavoritesGrid.count)
+                globalFavoritesGrid.positionAtIndex(pinnedCurrentPage * pinnedItemsPerPage);
         }
+        onPinnedCurrentPageChanged: positionPins()
+        onPinnedItemsPerPageChanged: Qt.callLater(positionPins)
 
         onPinnedTotalPagesChanged: {
             if (pinnedCurrentPage >= pinnedTotalPages) {
@@ -241,24 +328,54 @@ PlasmaCore.Dialog {
             }
         }
 
-        width: Math.max(widthComputed + Kirigami.Units.gridUnit * 2, 300)
-        height: view.height + searchField.height + quickActionsBar.height + footer.height + Kirigami.Units.gridUnit * 3
+        width: widthComputed + 2 * root.pageInset
+        readonly property int menuHeight: view.y + pageHeight + bottomArea
+        height: menuHeight
 
         Layout.minimumWidth: width
         Layout.maximumWidth: width
-        Layout.minimumHeight: height
-        Layout.maximumHeight: height
+        Layout.minimumHeight: menuHeight
+        Layout.maximumHeight: menuHeight
 
         focus: true
         onFocusChanged: searchField.focus = true
 
+        // Sorting is a view over the original KDE favorites. Never rewrite their manual order.
+        KItemModels.KSortFilterProxyModel {
+            id: sortedPins
+            sourceModel: rootItem.manualPins ? null : globalFavorites
+            sortRoleName: "display"
+            sortOrder: Plasmoid.configuration.pinnedSortMode === 2 ? Qt.DescendingOrder : Qt.AscendingOrder
+            readonly property var favoritesModel: sourceModel
+            function trigger(row, actionId, argument) {
+                const source = mapToSource(index(row, 0));
+                return source.valid && sourceModel && sourceModel.trigger(source.row, actionId, argument);
+            }
+        }
+
         KCoreAddons.KUser { id: menuUser }
 
-        property string timeGreeting: {
-            var h = new Date().getHours();
+        property int greetingHour: new Date().getHours()
+        readonly property string timeGreeting: {
+            const h = greetingHour;
+            if (h < 6) return i18n("Good night");
             if (h < 12) return i18n("Good morning");
             if (h < 18) return i18n("Good afternoon");
             return i18n("Good evening");
+        }
+
+        readonly property string greetingText: {
+            const first = menuUser.fullName.trim().split(/\s+/)[0] || menuUser.loginName;
+            return first ? timeGreeting + ", " + first : timeGreeting;
+        }
+
+        // The popup is reused. Refresh on every open and across time changes while open.
+        Timer {
+            running: root.visible
+            triggeredOnStart: true
+            repeat: true
+            interval: 30000
+            onTriggered: rootItem.greetingHour = new Date().getHours()
         }
 
         // ── Pinned Folders ──────────────────────────────────────────────────
@@ -318,7 +435,7 @@ PlasmaCore.Dialog {
         property bool _needsComboRebuild: false
 
         onAllAppsFoldersDataChanged: {
-            if (sortedAppsModel.sourceModel) {
+            if (rootItem.flatAppsModel) {
                 if (folderAppPickerPopup.visible) {
                     _needsComboRebuild = true
                 } else {
@@ -337,25 +454,27 @@ PlasmaCore.Dialog {
         readonly property int kickerDecorationRole:  Qt.DecorationRole       // 1
         readonly property int kickerDescriptionRole: Qt.UserRole + 1         // 257
         readonly property int kickerFavoriteIdRole:  Qt.UserRole + 3         // 259
+        readonly property int kickerNewRole: Qt.UserRole + 16
         readonly property int kickerUrlRole:         Qt.UserRole + 10        // 266
 
         function lookupAppInfo(favId) {
-            for (var i = 0; i < sortedAppsModel.rowCount(); i++) {
-                var midx = sortedAppsModel.index(i, 0);
-                if (sortedAppsModel.data(midx, kickerFavoriteIdRole) === favId) {
+            for (var i = 0; i < rootItem.flatAppsModel.rowCount(); i++) {
+                var midx = rootItem.flatAppsModel.index(i, 0);
+                if (rootItem.flatAppsModel.data(midx, kickerFavoriteIdRole) === favId) {
                     return {
-                        name:        sortedAppsModel.data(midx, kickerDisplayRole)    || displayNameForId(favId),
-                        decoration:  sortedAppsModel.data(midx, kickerDecorationRole) || iconForId(favId),
-                        description: sortedAppsModel.data(midx, kickerDescriptionRole) || ""
+                        name:        rootItem.flatAppsModel.data(midx, kickerDisplayRole)    || displayNameForId(favId),
+                        decoration:  rootItem.flatAppsModel.data(midx, kickerDecorationRole) || iconForId(favId),
+                        description: rootItem.flatAppsModel.data(midx, kickerDescriptionRole) || "",
+                        url: String(rootItem.flatAppsModel.data(midx, kickerUrlRole) || "")
                     };
                 }
             }
-            return { name: displayNameForId(favId), decoration: iconForId(favId), description: "" };
+            return { name: displayNameForId(favId), decoration: iconForId(favId), description: "", url: "" };
         }
 
         function buildAllAppsCombo() {
             allAppsComboModel.clear();
-            if (!sortedAppsModel.sourceModel) return;
+            if (!rootItem.flatAppsModel) return;
 
             var displayRole    = kickerDisplayRole;
             var decorationRole = kickerDecorationRole;
@@ -373,19 +492,21 @@ PlasmaCore.Dialog {
                 }
             }
 
-            // Non-foldered app entries (already sorted by sortedAppsModel)
+            // Non-foldered apps retain their original row for launch and context actions.
             var appRows = [];
-            for (var i = 0; i < sortedAppsModel.rowCount(); i++) {
-                var midx = sortedAppsModel.index(i, 0);
-                var favId = favoriteIdRole !== undefined ? (sortedAppsModel.data(midx, favoriteIdRole) || "") : "";
+            for (var i = 0; i < rootItem.flatAppsModel.rowCount(); i++) {
+                var midx = rootItem.flatAppsModel.index(i, 0);
+                var favId = favoriteIdRole !== undefined ? (rootItem.flatAppsModel.data(midx, favoriteIdRole) || "") : "";
                 if (favId !== "" && folderedIds[favId] !== undefined) continue;
                 appRows.push({
                     itemType:    "app",
-                    display:     sortedAppsModel.data(midx, displayRole)    || "",
-                    decoration:  sortedAppsModel.data(midx, decorationRole) || "",
+                    isNewlyInstalled: !!rootItem.flatAppsModel.data(midx, kickerNewRole),
+                    display:     rootItem.flatAppsModel.data(midx, displayRole)    || "",
+                    decoration:  rootItem.flatAppsModel.data(midx, decorationRole) || "",
                     favoriteId:  favId,
-                    description: descRole !== undefined ? (sortedAppsModel.data(midx, descRole) || "") : "",
-                    url:         urlRole  !== undefined ? (sortedAppsModel.data(midx, urlRole)  || "") : "",
+                    description: descRole !== undefined ? (rootItem.flatAppsModel.data(midx, descRole) || "") : "",
+                    // ListModel roles must keep the same type when a folder comes first.
+                    url:         String(rootItem.flatAppsModel.data(midx, urlRole) || ""),
                     disabled: false, hasActionList: false,
                     sourceRow: i, folderIdx: -1, indented: false, expanded: false
                 });
@@ -397,6 +518,7 @@ PlasmaCore.Dialog {
                 var fd2 = allAppsFoldersData[fi2];
                 folderRows.push({
                     itemType:    "folder",
+                    createdAt:   fd2.createdAt || 0,
                     display:     fd2.name,
                     decoration:  "folder",
                     favoriteId:  "",
@@ -407,41 +529,9 @@ PlasmaCore.Dialog {
                 });
             }
 
-            // Sort folder entries per mode
-            if (sortMode === 0 || sortMode === 4)
-                folderRows.sort(function(a, b) { return a.display.localeCompare(b.display); });
-            else if (sortMode === 1)
-                folderRows.sort(function(a, b) { return b.display.localeCompare(a.display); });
-            else if (sortMode === 2)
-                folderRows.sort(function(a, b) { return (allAppsFoldersData[b.folderIdx].createdAt||0) - (allAppsFoldersData[a.folderIdx].createdAt||0); });
-            else if (sortMode === 3)
-                folderRows.sort(function(a, b) { return (allAppsFoldersData[a.folderIdx].createdAt||0) - (allAppsFoldersData[b.folderIdx].createdAt||0); });
-
-            // Combine based on sort mode
-            var combined = [];
-            if (sortMode === 4) {
-                combined = folderRows.concat(appRows);
-            } else if (sortMode === 0) {
-                var ai = 0, fri = 0;
-                while (ai < appRows.length && fri < folderRows.length) {
-                    if (appRows[ai].display.localeCompare(folderRows[fri].display) <= 0) combined.push(appRows[ai++]);
-                    else combined.push(folderRows[fri++]);
-                }
-                while (ai < appRows.length)   combined.push(appRows[ai++]);
-                while (fri < folderRows.length) combined.push(folderRows[fri++]);
-            } else if (sortMode === 1) {
-                var ai2 = 0, fri2 = 0;
-                while (ai2 < appRows.length && fri2 < folderRows.length) {
-                    if (appRows[ai2].display.localeCompare(folderRows[fri2].display) >= 0) combined.push(appRows[ai2++]);
-                    else combined.push(folderRows[fri2++]);
-                }
-                while (ai2 < appRows.length)   combined.push(appRows[ai2++]);
-                while (fri2 < folderRows.length) combined.push(folderRows[fri2++]);
-            } else {
-                // Modes 2/3: newest folders first, oldest folders last
-                combined = (sortMode === 2) ? folderRows.concat(appRows) : appRows.concat(folderRows);
-            }
-
+            const combined = folderRows.concat(appRows);
+            const dates = shortcutDates.dates;
+            combined.sort((a, b) => AppOrder.compare(a, b, sortMode, dates));
             for (var ci = 0; ci < combined.length; ci++) allAppsComboModel.append(combined[ci]);
         }
 
@@ -464,7 +554,7 @@ PlasmaCore.Dialog {
                         decoration:  info.decoration,
                         favoriteId:  items[i],
                         description: info.description,
-                        url: "",
+                        url: info.url,
                         disabled: false, hasActionList: false,
                         sourceRow: -1, folderIdx: fi, indented: true, expanded: false
                     });
@@ -567,28 +657,41 @@ PlasmaCore.Dialog {
 
         // ── Command Palette ──────────────────────────────────────────────────
         readonly property var paletteCommands: ([
-            { name: "lock",       icon: "system-lock-screen",  desc: i18n("Lock the screen"),       cmd: "loginctl lock-session" },
-            { name: "sleep",      icon: "system-suspend",      desc: i18n("Suspend to RAM"),         cmd: "systemctl suspend" },
-            { name: "reboot",     icon: "system-reboot",       desc: i18n("Restart the computer"),   cmd: "systemctl reboot" },
-            { name: "shutdown",   icon: "system-shutdown",     desc: i18n("Shut down the computer"), cmd: "systemctl poweroff" },
+            { name: "lock",       icon: "system-lock-screen",  desc: i18n("Lock the screen"),       session: "lock" },
+            { name: "sleep",      icon: "system-suspend",      desc: i18n("Suspend to RAM"),         session: "sleep" },
+            { name: "reboot",     icon: "system-reboot",       desc: i18n("Restart the computer"),   session: "reboot" },
+            { name: "shutdown",   icon: "system-shutdown",     desc: i18n("Shut down the computer"), session: "shutdown" },
             { name: "screenshot", icon: "spectacle",           desc: i18n("Take a screenshot"),      cmd: "spectacle --gui" },
             { name: "settings",   icon: "preferences-system",  desc: i18n("Open System Settings"),   cmd: "systemsettings" },
             { name: "files",      icon: "system-file-manager", desc: i18n("Open file manager"),      cmd: "dolphin" },
             { name: "terminal",   icon: "utilities-terminal",  desc: i18n("Open a terminal"),        cmd: "konsole" },
-            { name: "logout",     icon: "system-log-out",      desc: i18n("Log out"),                cmd: "loginctl terminate-user " + Qt.application.name }
+            { name: "logout",     icon: "system-log-out",      desc: i18n("Log out"),                session: "logout" }
         ])
+
+        function runPaletteCommand(command) {
+            if (command.session) {
+                footerContent.runSessionAction(command.session);
+            } else if (command.cmd) {
+                executable.exec(command.cmd);
+                root.visible = false;
+            }
+        }
+
+        TextInput { id: clipboardHelper; visible: false; maximumLength: 512 }
+        function copyResult(result) {
+            if (!result) return;
+            clipboardHelper.text = result;
+            clipboardHelper.selectAll();
+            clipboardHelper.copy();
+            clipboardHelper.clear();
+        }
 
         Plasma5Support.DataSource {
             id: executable
             engine: "executable"
             connectedSources: []
 
-            property bool dolphinRunning: false
-
             onNewData: function (source, data) {
-                if (source.includes("pgrep")) {
-                    dolphinRunning = data["exit code"] === 0;
-                }
                 disconnectSource(source);
             }
 
@@ -596,9 +699,12 @@ PlasmaCore.Dialog {
                 connectSource(cmd);
             }
 
-            function checkDolphin() {
-                connectSource("pgrep dolphin");
-            }
+        }
+
+        FontMetrics {
+            id: tileMetrics
+            font.family: Kirigami.Theme.defaultFont.family
+            font.pointSize: root.tileLabelSize
         }
 
         Kirigami.Heading {
@@ -613,68 +719,168 @@ PlasmaCore.Dialog {
             font: dummyHeading.font
         }
 
-        KItemModels.KSortFilterProxyModel {
-            id: sortedAppsModel
-
-            sortRoleName: {
-                var m = Plasmoid.configuration.allAppsSortMode;
-                if (m === 4) return "description";
-                if (m === 2 || m === 3) return "url";
-                return "display";
-            }
-            sortOrder: {
-                var m = Plasmoid.configuration.allAppsSortMode;
-                return (m === 1 || m === 3) ? Qt.DescendingOrder : Qt.AscendingOrder;
-            }
-
-            function trigger(row, actionId, argument) {
-                var srcIdx = mapToSource(index(row, 0))
-                if (srcIdx.valid && sourceModel)
-                    sourceModel.trigger(srcIdx.row, actionId, argument)
-            }
-
-            property var favoritesModel: sourceModel ? sourceModel.favoritesModel : null
+        // Keep launch indices in the original Kicker model, independent of display order.
+        property var flatAppsModel: null
+        readonly property int appSortMode: Plasmoid.configuration.allAppsSortMode
+        onAppSortModeChanged: if (flatAppsModel) Qt.callLater(buildAllAppsCombo)
+        ShortcutDates {
+            id: shortcutDates
+            active: rootItem.appSortMode === 2 || rootItem.appSortMode === 3
+            onDatesChanged: if (rootItem.flatAppsModel) Qt.callLater(rootItem.buildAllAppsCombo)
         }
 
         ListModel {
             id: allAppsComboModel
             // Exposes favoritesModel so delegates can Pin/Unpin via the same KActivities model
-            property var favoritesModel: sortedAppsModel.favoritesModel
+            property var favoritesModel: rootItem.flatAppsModel ? rootItem.flatAppsModel.favoritesModel : null
+        }
+
+        Item {
+            id: profile
+            x: root.pageInset
+            readonly property int avatarSide: Plasmoid.configuration.showUserAvatar
+                ? [24, 32, 44][Plasmoid.configuration.avatarSize] || 32 : 0
+            readonly property int greetingGap: avatarSide && Plasmoid.configuration.showUserName ? 16 : 0
+            y: height ? root.pageInset : 8
+            height: Math.max(avatarSide, Plasmoid.configuration.showUserName ? 32 : 0)
+            visible: height > 0
+            width: Math.min(parent.width - 2 * root.pageInset, avatarSide + greetingGap
+                + (Plasmoid.configuration.showUserName ? greetingLabel.implicitWidth : 0))
+            Accessible.role: Accessible.Button
+            Accessible.name: rootItem.greetingText
+            Accessible.onPressAction: executable.exec("systemsettings kcm_users")
+
+            Image {
+                id: portrait
+                anchors.verticalCenter: parent.verticalCenter
+                width: profile.avatarSide
+                height: width
+                source: profile.avatarSide ? menuUser.faceIconUrl : ""
+                sourceSize.width: Math.round(width * Screen.devicePixelRatio)
+                sourceSize.height: Math.round(height * Screen.devicePixelRatio)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                visible: status === Image.Ready
+            }
+            Kirigami.Icon {
+                anchors.fill: portrait
+                visible: profile.avatarSide > 0 && portrait.status !== Image.Ready
+                source: "user-identity"
+            }
+            Text {
+                id: greetingLabel
+                visible: Plasmoid.configuration.showUserName
+                anchors.left: portrait.right
+                anchors.leftMargin: profile.greetingGap
+                anchors.right: parent.right
+                height: parent.height
+                verticalAlignment: Text.AlignVCenter
+                text: rootItem.greetingText
+                textFormat: Text.PlainText
+                font.pixelSize: 17
+                font.weight: Font.DemiBold
+                color: root.menuInk
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: executable.exec("systemsettings kcm_users")
+            }
+        }
+
+        CategoryBar {
+            id: categoryBar
+            anchors.left: parent.left
+            anchors.leftMargin: root.pageInset
+            anchors.right: rootItem.canSwitchPage ? butttonActionAllApps.left : parent.right
+            anchors.rightMargin: rootItem.canSwitchPage ? 12 : root.pageInset
+            anchors.verticalCenter: butttonActionAllApps.verticalCenter
+            height: root.homeHeader
+            browsing: view.currentIndex === 1
+            sections: rootItem.hasCategories ? allAppsCategoryGrid.categories : []
+            visible: browsing && !root.searching && rootItem.hasCategories && width >= 148 && sections.length > 0
+            onPick: section => {
+                selected = section;
+                searchField.forceActiveFocus();
+            }
+            onBrowsingChanged: if (!browsing) { selected = null; moveTo(0); }
+            onWidthChanged: if (width < 148) selected = null
+        }
+
+        PC3.Button {
+            id: butttonActionAllApps
+            readonly property bool back: view.currentIndex === 1
+            anchors.bottom: footer.top
+            anchors.bottomMargin: 12
+            anchors.right: parent.right
+            anchors.rightMargin: root.pageInset
+            visible: !root.searching && rootItem.canSwitchPage
+            width: root.homeColumn
+            implicitHeight: root.homeHeader
+            height: implicitHeight
+            text: back ? (rootItem.pinsShown ? i18n("Pinned") : i18n("Home page")) : i18n("All apps")
+            background: Rectangle {
+                radius: 8
+                color: butttonActionAllApps.hovered || butttonActionAllApps.down ? root.appHover
+                    : (root.darkMenu ? Qt.rgba(0.15, 0.16, 0.18, 0.60) : root.colorWithAlpha(Kirigami.Theme.backgroundColor, 0.75))
+                border.color: butttonActionAllApps.visualFocus ? root.focusRing
+                    : (root.darkMenu ? "#41454d" : root.colorWithAlpha(root.menuInk, 0.25))
+            }
+            contentItem: Item {
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    layoutDirection: butttonActionAllApps.back ? Qt.RightToLeft : Qt.LeftToRight
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: butttonActionAllApps.text
+                        color: root.menuInk
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        width: Math.min(implicitWidth, butttonActionAllApps.width - 36)
+                        elide: Text.ElideRight
+                    }
+                    Kirigami.Icon { source: butttonActionAllApps.back ? "go-previous" : "go-next"; width: 16; height: width; anchors.verticalCenter: parent.verticalCenter }
+                }
+            }
+            onClicked: {
+                view.currentIndex = back ? 0 : 1;
+                searchField.forceActiveFocus();
+            }
         }
 
         PC3.TextField {
             id: searchField
-            anchors {
-                top: parent.top
-                topMargin: Kirigami.Units.gridUnit
-                left: parent.left
-                leftMargin: Kirigami.Units.gridUnit
-                right: parent.right
-                rightMargin: Kirigami.Units.gridUnit
-            }
+            parent: footerContent.searchSlot
+            anchors.fill: parent
             focus: true
-            placeholderText: i18n("Type here to search ...")
-            topPadding: 10
-            bottomPadding: 10
-            leftPadding: Kirigami.Units.gridUnit + Kirigami.Units.iconSizes.small
+            placeholderText: i18n("Search apps and files")
+            placeholderTextColor: root.darkMenu ? "#b0b7c1" : root.menuSub
+            color: root.menuInk
+            topPadding: 0
+            bottomPadding: 0
+            leftPadding: 36
+            verticalAlignment: TextInput.AlignVCenter
             text: ""
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize
+            font.pixelSize: 13
 
             background: Rectangle {
-                color: Kirigami.Theme.backgroundColor
-                radius: 20
+                color: root.darkMenu ? Qt.rgba(0.18, 0.20, 0.23, 0.65) : root.colorWithAlpha(Kirigami.Theme.backgroundColor, 0.75)
+                radius: 8
                 border.width: 1
-                border.color: colorWithAlpha(Kirigami.Theme.textColor, 0.05)
+                border.color: root.searching ? root.focusRing : (root.darkMenu ? "#3d4149" : root.colorWithAlpha(root.menuInk, 0.22))
             }
 
             onTextChanged: {
-                if (text.startsWith('>') && Plasmoid.configuration.enableShellRunner) {
+                if (!text.length || text.startsWith('/') || text.startsWith('>')) {
                     searchDebounce.stop();
-                    runnerModel.query = "";
-                } else if (text.startsWith('/')) {
-                    searchDebounce.stop();
+                    emptyStateDelay.stop();
                     runnerModel.query = "";
                 } else {
+                    emptyStateDelay.restart();
                     searchDebounce.restart();
                 }
             }
@@ -683,9 +889,14 @@ PlasmaCore.Dialog {
                     event.accepted = true;
                     if (root.searching) {
                         searchField.clear();
+                    } else if (categoryBar.selected) {
+                        categoryBar.selected = null;
+                    } else if (view.currentIndex === 1 && rootItem.startPage === 0) {
+                        view.currentIndex = 0;
                     } else {
                         root.toggle();
                     }
+                    return;
                 }
                 // In '/' palette mode, Down focuses the palette list
                 if (searchField.text.startsWith('/') && event.key === Qt.Key_Down) {
@@ -695,51 +906,26 @@ PlasmaCore.Dialog {
                     return;
                 }
 
-                // Forward Up/Down keys directly to runnerGrid when on search page
-                if (view.currentIndex === 2 && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
-                    event.accepted = true;
-                    runnerGrid.focus = true;
-
-                    if (event.key === Qt.Key_Down) {
-                        if (!runnerGrid.focus || runnerGrid.currentIndex === -1) {
-                            runnerGrid.tryActivate(0, 0);
-                        } else {
-                            var currentGrid = runnerGrid.subGridAt(0);
-                            if (currentGrid) {
-                                currentGrid.forceActiveFocus();
-                                currentGrid.keyNavDown();
-                            }
-                        }
-                    } else if (event.key === Qt.Key_Up) {
-                        var lastGridIndex = runnerGrid.count - 1;
-                        if (lastGridIndex >= 0) {
-                            var lastGrid = runnerGrid.subGridAt(lastGridIndex);
-                            if (lastGrid && lastGrid.count > 0) {
-                                lastGrid.tryActivate(lastGrid.lastRow(), 0);
-                                lastGrid.focus = true;
-                            }
-                        }
-                    }
-                    return;
+                const upward = event.key === Qt.Key_Up || event.key === Qt.Key_Backtab;
+                const downward = event.key === Qt.Key_Down || event.key === Qt.Key_Tab;
+                if (!upward && !downward) return;
+                event.accepted = true;
+                if (root.searching) {
+                    runnerGrid.tryActivate(upward ? -1 : 0, 0);
+                } else if (view.currentIndex === 1 && Plasmoid.configuration.allAppsViewMode >= 2) {
+                    allAppsPage.tryActivate(upward ? -1 : 0, 0);
+                } else if (upward && view.currentIndex === 0 && recentAppsStrip.visible && recentAppsListView.count) {
+                    recentAppsListView.currentIndex = Math.min(recentAppsListView.count,
+                        rootItem.columns * rootItem.recentRows) - 1;
+                    recentAppsListView.forceActiveFocus();
+                } else {
+                    view.currentItem.forceActiveFocus();
+                    view.currentItem.tryActivate(0, 0);
                 }
-
-                if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                    event.accepted = true;
-                    if (view.currentIndex === 2) {
-                        // For search results page
-                        runnerGrid.focus = true;
-                        runnerGrid.tryActivate(0, 0);
-                    } else {
-                        // For other pages
-                        view.currentItem.forceActiveFocus();
-                        view.currentItem.tryActivate(0, 0);
-                    }
-                }
-
-                
             }
             Keys.onReturnPressed: {
-                if (root.searching && searchField.text.startsWith('>') && Plasmoid.configuration.enableShellRunner) {
+                if (root.searching && searchField.text.startsWith('>')) {
+                    if (!Plasmoid.configuration.enableShellRunner) return;
                     var cmd = searchField.text.slice(1).trim();
                     if (cmd.length > 0) {
                         executable.exec(cmd);
@@ -750,22 +936,18 @@ PlasmaCore.Dialog {
                 if (root.searching && searchField.text.startsWith('/')) {
                     // Calculator result: copy to clipboard
                     if (commandPaletteContainer.calcResult !== "") {
-                        executable.exec("printf '%s' '" + commandPaletteContainer.calcResult + "' | xclip -selection clipboard 2>/dev/null || printf '%s' '" + commandPaletteContainer.calcResult + "' | xsel --clipboard --input 2>/dev/null");
+                        rootItem.copyResult(commandPaletteContainer.calcResult);
                         root.toggle();
                         return;
                     }
-                    // Normal command execution
-                    var query = searchField.text.slice(1).toLowerCase().trim();
-                    var matched = rootItem.paletteCommands.filter(function(c) {
-                        return query === "" || c.name.startsWith(query);
-                    });
-                    if (matched.length > 0 && matched[0].cmd !== "") {
-                        executable.exec(matched[0].cmd);
-                        root.toggle();
-                    }
+                    const query = commandPaletteContainer.paletteQuery;
+                    const first = commandPaletteContainer.filteredCmds[0];
+                    // Do not infer destructive session actions from a partial command.
+                    if (query && first && first.name.startsWith(query) && (!first.session || first.name === query))
+                        rootItem.runPaletteCommand(first);
                     return;
                 }
-                if (view.currentIndex === 2) {
+                if (root.searching) {
                     // On search results page, activate the first available item
                     runnerGrid.focus = true;
 
@@ -776,7 +958,7 @@ PlasmaCore.Dialog {
                             grid.currentIndex = 0;
                             grid.focus = true;
                             grid.itemActivated(0, "", null);
-                       
+
                             if ("trigger" in grid.model) {
                                 //console.log("Calling grid.model.trigger(0)");
                                 grid.model.trigger(0, "", null);
@@ -819,13 +1001,13 @@ PlasmaCore.Dialog {
                         ? 'utilities-terminal'
                         : root.searching && searchField.text.startsWith('/')
                         ? 'run-build'
-                        : 'search'
+                        : 'edit-find'
                 anchors {
                     left: searchField.left
                     verticalCenter: searchField.verticalCenter
                     leftMargin: Kirigami.Units.smallSpacing * 2
                 }
-                height: Kirigami.Units.iconSizes.small
+                height: 20
                 width: height
 
                 Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -833,19 +1015,19 @@ PlasmaCore.Dialog {
         }
 
         // ── Quick Actions Bar ────────────────────────────────────────────────
-        // Shows contextual single-click actions when search is idle; slides away while searching.
+        // Keep the popup height stable while search temporarily occupies this space.
         Item {
             id: quickActionsBar
-            anchors.top: searchField.bottom
-            anchors.topMargin: Kirigami.Units.smallSpacing
+            anchors.top: profile.bottom
+            anchors.topMargin: profile.height > 0 ? 8 : 4
             anchors.left: parent.left
-            anchors.leftMargin: Kirigami.Units.gridUnit
+            anchors.leftMargin: root.pageInset
             anchors.right: parent.right
-            anchors.rightMargin: Kirigami.Units.gridUnit
+            anchors.rightMargin: root.pageInset
             clip: true
-            height: (root.searching || !Plasmoid.configuration.showQuickActions) ? 0 : qaRow.implicitHeight + Kirigami.Units.smallSpacing
-
-            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            height: Plasmoid.configuration.showQuickActions ? qaRow.implicitHeight + Kirigami.Units.smallSpacing : 0
+            opacity: root.searching ? 0 : 1
+            enabled: !root.searching && height > 0
 
             Row {
                 id: qaRow
@@ -855,7 +1037,7 @@ PlasmaCore.Dialog {
                 Repeater {
                     model: [
                         { icon: "spectacle",           tip: i18n("Screenshot"),     cmd: "spectacle --gui" },
-                        { icon: "system-lock-screen",  tip: i18n("Lock Screen"),    cmd: "loginctl lock-session" },
+                        { icon: "system-lock-screen",  tip: i18n("Lock Screen"),    session: "lock" },
                         { icon: "utilities-terminal",  tip: i18n("Open Terminal"),  cmd: "konsole" },
                         { icon: "system-file-manager", tip: i18n("Open Files"),     cmd: "dolphin" },
                         { icon: "accessories-calculator", tip: i18n("Calculator"),  cmd: "kcalc" },
@@ -871,127 +1053,163 @@ PlasmaCore.Dialog {
                         opacity: hovered ? 1.0 : 0.55
                         Behavior on opacity { NumberAnimation { duration: 100 } }
                         onClicked: {
-                            executable.exec(modelData.cmd);
-                            root.toggle();
+                            rootItem.runPaletteCommand(modelData);
                         }
                     }
                 }
             }
         }
 
+        component AppSection: Item {
+            id: section
+            required property string title
+            signal createRequested()
+            width: parent.width
+            height: root.homeHeader
+
+            Text {
+                anchors.left: parent.left
+                anchors.right: addFolder.left
+                height: parent.height
+                text: section.title
+                color: root.menuInk
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                Accessible.role: Accessible.Heading
+            }
+
+            PC3.ToolButton {
+                id: addFolder
+                anchors.right: parent.right
+                width: root.homeColumn
+                height: parent.height
+                text: i18n("New folder")
+                contentItem: Item {
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Kirigami.Icon { source: "folder-new"; width: 20; height: width; opacity: 0.9 }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: addFolder.text
+                            font.pixelSize: 13
+                            color: root.menuSub
+                            width: Math.min(implicitWidth, addFolder.width - 36)
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+                onClicked: section.createRequested()
+            }
+        }
+
         SwipeView {
             id: view
+            spacing: root.pageInset
 
             interactive: false
             currentIndex: 0
             clip: true
+            // Keep the current browsing page laid out while the search layer is open.
+            enabled: !root.searching
+            opacity: root.searching ? 0 : 1
 
             anchors {
                 top: quickActionsBar.bottom
-                topMargin: Kirigami.Units.smallSpacing
+                topMargin: 8
                 left: parent.left
-                leftMargin: Kirigami.Units.gridUnit
+                leftMargin: root.pageInset
                 right: parent.right
-                rightMargin: Kirigami.Units.gridUnit
+                rightMargin: root.pageInset
             }
-            onCurrentIndexChanged: {
+            Connections {
+                target: rootItem
+                function onStartPageChanged() { view.currentIndex = rootItem.startPage; }
+                function onHasCategoriesChanged() {
+                    if (root.visible && rootItem.hasCategories) root.ensureCategoryModel();
+                }
+                function onHasAllAppsChanged() {
+                    if (!rootItem.hasAllApps) view.currentIndex = 0;
+                    else if (root.visible && Plasmoid.configuration.allAppsViewMode >= 2) root.ensureCategoryModel();
+                }
+            }
+            onCurrentIndexChanged: clearSelection()
+            function clearSelection() {
                 globalFavoritesGrid.currentIndex = -1;
                 documentsGrid.currentIndex = -1;
+                recentAppsListView.currentIndex = -1;
             }
 
-            width: rootItem.widthComputed / 0.1
-            height: (root.cellSizeHeight * Plasmoid.configuration.numberRows)
-                  + (topRow.height * 2)
-                  + ((docsIconSize + Kirigami.Units.largeSpacing) * 5)
-                  + (3 * Kirigami.Units.largeSpacing)
-                  + Kirigami.Units.gridUnit
-                  + Kirigami.Units.largeSpacing * 2
-                  + (Plasmoid.configuration.showRecentApps
-                     ? Kirigami.Units.iconSizes.medium + Kirigami.Units.largeSpacing * 3
-                     : 0)
-                  + (rootItem.pinnedFoldersData.length > 0
-                     ? (Math.ceil(rootItem.pinnedFoldersData.length / Math.max(1, Plasmoid.configuration.numberColumns)) * root.cellSizeHeight + Kirigami.Units.largeSpacing * 2)
-                     : 0)
+            // The dialog negotiates its size before the Column runs its first layout.
+            height: rootItem.pageHeight
 
-            // PAGE 1
-            Column {
-                width: rootItem.widthComputed
-                spacing: Kirigami.Units.largeSpacing * 2
+            // PAGE 1. Only scroll the whole page if even one row per section cannot fit.
+            Flickable {
+                id: homeViewport
+                clip: true
+                contentWidth: width
+                contentHeight: rootItem.naturalHomeHeight
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+                PC3.ScrollBar.vertical: MenuScrollBar {}
                 function tryActivate(row, col) {
-                    globalFavoritesGrid.tryActivate(row, col);
+                    if (rootItem.pinsShown && globalFavoritesGrid.count) globalFavoritesGrid.tryActivate(row, col);
+                    else if (recentAppsStrip.visible && recentAppsListView.count) {
+                        recentAppsListView.currentIndex = 0;
+                        recentAppsListView.forceActiveFocus();
+                    } else if (documentsGrid.visible && documentsGrid.count) documentsGrid.tryActivate(row, col);
+                    else searchField.forceActiveFocus();
                 }
+                function reveal(item) {
+                    if (!interactive || !item.activeFocus) return;
+                    const top = item.mapToItem(contentItem, 0, 0).y;
+                    contentY = Math.max(0, Math.min(top, Math.max(contentY, top + item.height - height)));
+                }
+                onInteractiveChanged: if (!interactive) contentY = 0
 
-                RowLayout {
+                Column {
+                id: homePage
+                // The dialog frame can reduce the width Plasma actually gives the page.
+                // Keep whole cells and split any spare pixels between the two edges.
+                width: Math.floor(homeViewport.width / rootItem.columns) * rootItem.columns
+                x: Math.floor((homeViewport.width - width) / 2)
+                spacing: root.homeGap
+
+                AppSection {
                     id: topRow
-                    width: parent.width
-
-                    Column {
-                        spacing: 0
-                        Layout.alignment: Qt.AlignVCenter
-
-                        PlasmaExtras.Heading {
-                            id: headLabelGreeting
-                            color: colorWithAlpha(Kirigami.Theme.textColor, 0.9)
-                            level: 5
-                            font.weight: Font.Bold
-                            text: {
-                                var first = menuUser.fullName.split(" ")[0];
-                                return first.length > 0
-                                    ? rootItem.timeGreeting + ", " + first
-                                    : rootItem.timeGreeting;
-                            }
-                        }
-
-                        Text {
-                            text: i18n("Pinned")
-                            color: colorWithAlpha(Kirigami.Theme.textColor, 0.45)
-                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.8
-                        }
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    PC3.ToolButton {
-                        icon.name: "folder-new"
-                        display: AbstractButton.IconOnly
-                        PC3.ToolTip.text: i18n("New folder")
-                        PC3.ToolTip.visible: hovered
-                        PC3.ToolTip.delay: 500
-                        onClicked: {
-                            newFolderNameField.text = "";
-                            appPickerListView.checkedIds = [];
-                            createFolderOverlay.visible = true;
-                        }
-                    }
-
-                    AToolButton {
-                        id: butttonActionAllApps
-                        flat: false
-                        iconName: "go-next"
-                        text: i18n("All apps")
-                        buttonHeight: 25
-                        onClicked: {
-                            view.currentIndex = 1;
-                        }
+                    visible: rootItem.pinsShown
+                    title: i18n("Pinned")
+                    onCreateRequested: {
+                        newFolderNameField.text = "";
+                        appPickerListView.checkedIds = [];
+                        createFolderOverlay.visible = true;
                     }
                 }
 
                 ItemGridView {
                     id: globalFavoritesGrid
+                    visible: rootItem.pinsShown
+                    model: rootItem.manualPins ? globalFavorites : sortedPins
+                    onCurrentIndexChanged: {
+                        if (currentIndex >= 0 && !pointerSelection)
+                            rootItem.pinnedCurrentPage = Math.floor(currentIndex / rootItem.pinnedItemsPerPage);
+                    }
+                    onActiveFocusChanged: homeViewport.reveal(globalFavoritesGrid)
                     width: parent.width
-                    height: root.cellSizeHeight * Plasmoid.configuration.numberRows
+                    height: rootItem.pinsShown ? root.pinnedRow * rootItem.pinnedVisibleRows : 0
+                    homeTiles: true
                     itemColumns: 1
                     dragEnabled: true
-                    dropEnabled: true
-                    cellWidth: parent.width / Plasmoid.configuration.numberColumns
-                    cellHeight: root.cellSizeHeight
-                    iconSize: root.iconSize
+                    dropEnabled: rootItem.manualPins
+                    cellWidth: parent.width / rootItem.columns
+                    cellHeight: root.pinnedRow
+                    iconSize: root.pinnedIcon
                     onKeyNavUp: {
                         if (rootItem.pinnedCurrentPage > 0) {
                             rootItem.pinnedCurrentPage--;
-                            globalFavoritesGrid.tryActivate(Plasmoid.configuration.numberRows - 1, 0);
+                            globalFavoritesGrid.tryActivate(rootItem.pinnedVisibleRows - 1, 0);
                         } else {
                             globalFavoritesGrid.focus = false;
                             searchField.focus = true;
@@ -1002,14 +1220,21 @@ PlasmaCore.Dialog {
                             rootItem.pinnedCurrentPage++;
                             globalFavoritesGrid.tryActivate(0, 0);
                         } else {
-                            globalFavoritesGrid.focus = false;
-                            documentsGrid.tryActivate(0, 0);
+                            const col = globalFavoritesGrid.currentCol();
+                            if (recentAppsStrip.visible && recentAppsListView.count > 0) {
+                                recentAppsListView.forceActiveFocus();
+                                recentAppsListView.currentIndex = Math.max(0, Math.min(col, recentAppsListView.count - 1));
+                            } else if (documentsGrid.visible) {
+                                documentsGrid.tryActivate(0, 0);
+                            } else {
+                                searchField.forceActiveFocus();
+                            }
                         }
                     }
                     onKeyNavLeft: {
                         if (rootItem.pinnedCurrentPage > 0) {
                             rootItem.pinnedCurrentPage--;
-                            globalFavoritesGrid.tryActivate(0, Plasmoid.configuration.numberColumns - 1);
+                            globalFavoritesGrid.tryActivate(0, rootItem.columns - 1);
                         }
                     }
                     onKeyNavRight: {
@@ -1050,7 +1275,8 @@ PlasmaCore.Dialog {
                 // Page indicator dots for pinned apps pagination
                 Item {
                     width: parent.width
-                    height: Kirigami.Units.gridUnit
+                    height: rootItem.pinnedTotalPages > 1 ? Kirigami.Units.gridUnit : 0
+                    visible: rootItem.pinnedTotalPages > 1
 
                     Row {
                         anchors.centerIn: parent
@@ -1095,8 +1321,8 @@ PlasmaCore.Dialog {
                 Flow {
                     id: folderStrip
                     width: parent.width
-                    spacing: Kirigami.Units.smallSpacing
-                    visible: rootItem.pinnedFoldersData.length > 0
+                    spacing: 0
+                    visible: rootItem.pinsShown && rootItem.pinnedFoldersData.length > 0
 
                     Repeater {
                         id: folderTilesRepeater
@@ -1104,7 +1330,7 @@ PlasmaCore.Dialog {
 
                         delegate: Item {
                             id: folderTile
-                            width: root.cellSizeWidth
+                            width: Math.floor(folderStrip.width / rootItem.columns)
                             height: root.cellSizeHeight
 
                             property var fd: rootItem.pinnedFoldersData[index] || {name:"", items:[]}
@@ -1149,8 +1375,8 @@ PlasmaCore.Dialog {
                                 // Icon mosaic
                                 Item {
                                     id: mosaicBox
-                                    width: Kirigami.Units.iconSizes.medium
-                                    height: Kirigami.Units.iconSizes.medium
+                                    width: root.tileIconSize
+                                    height: width
                                     anchors.horizontalCenter: parent.horizontalCenter
 
                                     Rectangle {
@@ -1190,10 +1416,10 @@ PlasmaCore.Dialog {
 
                                 // Folder name
                                 Text {
-                                    width: root.cellSizeWidth - Kirigami.Units.largeSpacing * 2
+                                    width: folderTile.width - Kirigami.Units.smallSpacing * 2
                                     text: folderTile.fd.name
                                     color: Kirigami.Theme.textColor
-                                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85
+                                    font.pointSize: root.tileLabelSize
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
@@ -1253,107 +1479,152 @@ PlasmaCore.Dialog {
                 }
 
                 // ── Weather Card ────────────────────────────────────────────────
-                CustomUI.WeatherCard {
+                Loader {
                     id: weatherCard
                     width: parent.width
+                    active: Plasmoid.configuration.showWeather === true
+                    visible: active
+                    height: active ? 60 : 0
+                    sourceComponent: Component { CustomUI.WeatherCard {} }
                 }
 
-                // Fixed-height container so the menu never resizes when docs/recent-apps are toggled
+                // Keep optional document rows below the visible recent apps.
                 Item {
                     id: docsContainer
                     width: parent.width
+                    visible: height > 0
 
-                    readonly property int recentAppsStripHeight: Plasmoid.configuration.showRecentApps
-                        ? Kirigami.Units.iconSizes.medium + Kirigami.Units.largeSpacing * 3
-                        : 0
+                    readonly property int recentAppsStripHeight: root.recentAppsAreaHeight
 
-                    height: recentAppsStripHeight
-                          + butttonActionAllApps.implicitHeight
-                          + Kirigami.Units.largeSpacing * 2
-                          + (docsIconSize + Kirigami.Units.largeSpacing * 2) * 3
+                    height: recentAppsStripHeight + rootItem.docsHeight
 
-                    // Recently opened apps — horizontal icon strip
                     Item {
                         id: recentAppsStrip
                         width: parent.width
                         height: docsContainer.recentAppsStripHeight
-                        visible: Plasmoid.configuration.showRecentApps
+                        visible: height > 0
 
-                        // Smart context header
-                        Row {
+                        Text {
                             id: recentAppsHeader
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: Kirigami.Units.smallSpacing / 2
-
-                            Kirigami.Icon {
-                                id: recentAppsHeaderIcon
-                                source: 'view-history'
-                                anchors.verticalCenter: parent.verticalCenter
-                                implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                                implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: rootItem.contextLabel
-                                color: root.colorWithAlpha(Kirigami.Theme.textColor, 0.55)
-                                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.78
-                            }
+                            width: parent.width
+                            height: root.homeHeader
+                            text: Plasmoid.configuration.recentOrdering === 1 ? i18n("Frequently used apps") : i18n("Recent applications")
+                            color: root.menuInk
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            Accessible.role: Accessible.Heading
                         }
 
-                        ListView {
+                        GridView {
                             id: recentAppsListView
-                            anchors.left: recentAppsHeader.right
-                            anchors.leftMargin: Kirigami.Units.smallSpacing * 2
+                            anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.top: parent.top
+                            anchors.top: recentAppsHeader.bottom
+                            anchors.topMargin: root.homeGap
                             anchors.bottom: parent.bottom
-                            orientation: ListView.Horizontal
-                            interactive: false
-                            spacing: Kirigami.Units.smallSpacing
+                            cellWidth: width / rootItem.columns
+                            cellHeight: root.homeRow
+                            interactive: count > rootItem.columns * rootItem.recentRows
+                            keyNavigationEnabled: true
+                            currentIndex: -1
+                            onActiveFocusChanged: {
+                                if (activeFocus) homeViewport.reveal(recentAppsListView);
+                                else currentIndex = -1;
+                            }
+                            function launchAt(i) {
+                                if (i >= 0 && i < count && model && "trigger" in model) {
+                                    model.trigger(i, "", null);
+                                    root.toggle();
+                                }
+                            }
+                            Keys.onDownPressed: event => {
+                                if (currentIndex + rootItem.columns < count)
+                                    moveCurrentIndexDown();
+                                else if (documentsGrid.visible && documentsGrid.count)
+                                    documentsGrid.tryActivate(0, 0);
+                                else
+                                    searchField.forceActiveFocus();
+                                event.accepted = true;
+                            }
+                            Keys.onReturnPressed: launchAt(currentIndex)
+                            Keys.onEnterPressed: launchAt(currentIndex)
+                            Keys.onUpPressed: event => {
+                                if (currentIndex < rootItem.columns && rootItem.pinsShown && globalFavoritesGrid.count) {
+                                    globalFavoritesGrid.tryActivate(globalFavoritesGrid.lastRow(), Math.max(0, currentIndex));
+                                    globalFavoritesGrid.forceActiveFocus();
+                                } else {
+                                    moveCurrentIndexUp();
+                                }
+                                event.accepted = true;
+                            }
+                            boundsBehavior: Flickable.StopAtBounds
                             clip: true
 
                             delegate: Item {
                                 id: recentAppItem
-                                width: Kirigami.Units.iconSizes.medium + Kirigami.Units.gridUnit * 2
-                                height: recentAppsListView.height
+                                width: recentAppsListView.cellWidth
+                                height: recentAppsListView.cellHeight
 
-                                PC3.ToolTip.text: model.display || ""
-                                PC3.ToolTip.visible: recentAppHover.containsMouse && recentAppLabel.truncated
+                                readonly property string fullTitle: model.display || ""
+                                readonly property int splitAt: fullTitle.indexOf(" — ")
+                                readonly property bool hasVariant: root.twoLineLabels && splitAt > 0 && splitAt + 3 < fullTitle.length
+                                readonly property bool chosen: GridView.isCurrentItem && recentAppsListView.activeFocus
+                                Accessible.role: Accessible.MenuItem
+                                Accessible.name: fullTitle
+                                PC3.ToolTip.text: fullTitle
+                                PC3.ToolTip.visible: recentAppHover.containsMouse && (recentAppLabel.truncated || variantLabel.truncated)
                                 PC3.ToolTip.delay: 800
 
                                 Rectangle {
-                                    anchors.fill: parent
-                                    anchors.margins: -Kirigami.Units.smallSpacing / 2
-                                    radius: Kirigami.Units.smallSpacing + 2
-                                    color: Kirigami.Theme.highlightColor
-                                    opacity: recentAppHover.containsMouse ? 0.12 : 0.0
-                                    Behavior on opacity { NumberAnimation { duration: 100 } }
+                                    x: 4
+                                    y: recentAppItem.hasVariant || recentAppLabel.lineCount > 1 ? 8 : 0
+                                    width: parent.width - 8
+                                    height: parent.height - 8
+                                    radius: 8
+                                    visible: recentAppHover.containsMouse || recentAppItem.chosen
+                                    color: recentAppItem.chosen ? root.appFocus : root.appHover
+                                    border.color: root.focusRing
+                                    border.width: recentAppItem.chosen ? 2 : 0
                                 }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: Kirigami.Units.smallSpacing / 2
-
-                                    Kirigami.Icon {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        source: model.decoration || ""
-                                        width: Kirigami.Units.iconSizes.smallMedium
-                                        height: width
-                                    }
-
-                                    Text {
-                                        id: recentAppLabel
-                                        width: recentAppItem.width - Kirigami.Units.smallSpacing * 2
-                                        text: model.display || ""
-                                        color: Kirigami.Theme.textColor
-                                        opacity: 0.75
-                                        font.pointSize: Math.max(6, Kirigami.Theme.defaultFont.pointSize * 0.77)
-                                        horizontalAlignment: Text.AlignHCenter
-                                        elide: Text.ElideRight
-                                        maximumLineCount: 1
-                                    }
+                                Kirigami.Icon {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    source: model.decoration || ""
+                                    roundToIconSize: false
+                                    width: root.appIconSide(model.decoration)
+                                    height: width
+                                    y: root.homeIconY + (root.homeIcon - width) / 2
+                                    animated: false
+                                }
+                                Text {
+                                    id: recentAppLabel
+                                    x: 8
+                                    y: root.homeIconY + root.homeIcon + 4
+                                    width: parent.width - 16
+                                    text: recentAppItem.hasVariant ? recentAppItem.fullTitle.slice(0, recentAppItem.splitAt) : recentAppItem.fullTitle
+                                    color: root.appInk
+                                    font.pixelSize: 12
+                                    textFormat: Text.PlainText
+                                    horizontalAlignment: Text.AlignHCenter
+                                    lineHeightMode: Text.FixedHeight
+                                    lineHeight: 16
+                                    wrapMode: Text.WordWrap
+                                    elide: Text.ElideRight
+                                    maximumLineCount: root.twoLineLabels && !recentAppItem.hasVariant ? 2 : 1
+                                }
+                                Text {
+                                    id: variantLabel
+                                    x: 8
+                                    y: recentAppLabel.y + 16
+                                    width: parent.width - 16
+                                    visible: recentAppItem.hasVariant
+                                    text: visible ? recentAppItem.fullTitle.slice(recentAppItem.splitAt + 3) : ""
+                                    color: root.menuSub
+                                    font.pixelSize: 12
+                                    textFormat: Text.PlainText
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideRight
                                 }
 
                                 MouseArea {
@@ -1361,11 +1632,32 @@ PlasmaCore.Dialog {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (recentAppsListView.model && "trigger" in recentAppsListView.model) {
-                                            recentAppsListView.model.trigger(index, "", null);
-                                            root.toggle();
+                                    property point pressPos
+                                    property bool dragStarted: false
+
+                                    onPressed: mouse => {
+                                        pressPos = Qt.point(mouse.x, mouse.y);
+                                        dragStarted = false;
+                                        // Keep mouse drags even when the grid can scroll by touch.
+                                        preventStealing = mouse.source === Qt.MouseEventNotSynthesized;
+                                    }
+                                    onPositionChanged: mouse => {
+                                        if (!pressed || dragStarted || !dragHelper.isDrag(pressPos.x, pressPos.y, mouse.x, mouse.y)) {
+                                            return;
                                         }
+                                        // A cancelled drag must not launch the app on release.
+                                        dragStarted = true;
+                                        const url = model.url ? model.url.toString() : "";
+                                        if (url) {
+                                            const icon = typeof model.decoration === "string" ? model.decoration : "";
+                                            dragHelper.startDrag(recentAppItem, url, icon);
+                                        }
+                                    }
+                                    onClicked: {
+                                        if (dragStarted) {
+                                            return;
+                                        }
+                                        recentAppsListView.launchAt(index);
                                     }
                                 }
                             }
@@ -1405,12 +1697,7 @@ PlasmaCore.Dialog {
                             text: i18n("Show more")
                             buttonHeight: 25
                             onClicked: {
-                                executable.checkDolphin();
-                                if (executable.dolphinRunning) {
-                                    executable.exec("dolphin 'recentlyused:/files/'");
-                                } else {
-                                    executable.exec("dolphin --new-window 'recentlyused:/files/'");
-                                }
+                                Qt.openUrlExternally("recentlyused:/files/");
                                 root.toggle();
                             }
                         }
@@ -1418,20 +1705,28 @@ PlasmaCore.Dialog {
 
                     ItemGridView {
                         id: documentsGrid
+                        onActiveFocusChanged: homeViewport.reveal(documentsGrid)
                         y: docsContainer.recentAppsStripHeight + butttonActionAllApps.implicitHeight + Kirigami.Units.largeSpacing * 2
-                        width: rootItem.widthComputed
-                        height: (docsIconSize + Kirigami.Units.largeSpacing * 2) * 3
+                        width: parent.width
+                        height: rootItem.docsRows * rootItem.docsCellHeight
+                        verticalScrollBarPolicy: PC3.ScrollBar.AsNeeded
                         itemColumns: 2
                         dragEnabled: true
                         dropEnabled: true
-                        cellWidth: rootItem.widthComputed * 0.48
+                        cellWidth: width * 0.48
                         cellHeight: docsIconSize + Kirigami.Units.largeSpacing * 2
                         iconSize: docsIconSize
                         clip: true
                         visible: Plasmoid.configuration.showRecentDocs
                         onKeyNavUp: {
-                            globalFavoritesGrid.tryActivate(0, 0);
-                            documentsGrid.focus = false;
+                            if (recentAppsStrip.visible && recentAppsListView.count) {
+                                recentAppsListView.currentIndex = recentAppsListView.count - 1;
+                                recentAppsListView.forceActiveFocus();
+                            } else if (rootItem.pinsShown && globalFavoritesGrid.count) {
+                                globalFavoritesGrid.tryActivate(rootItem.pinnedVisibleRows - 1, 0);
+                            } else {
+                                searchField.forceActiveFocus();
+                            }
                         }
                         Keys.onPressed: event => {
                             if (event.key === Qt.Key_Tab) {
@@ -1443,64 +1738,46 @@ PlasmaCore.Dialog {
                     }
                 }
             }
+            }
             // PAGE 2
             Column {
                 id: allAppsPage
-                width: rootItem.widthComputed
-                spacing: Kirigami.Units.largeSpacing
+                width: view.availableWidth
+                spacing: 8
+
+                // Keep 0–3 stable for saved layouts. Mode 4 uses the flat launcher
+                // model including folders, then narrows to the chosen KDE category.
+                readonly property bool categoryGridMode: Plasmoid.configuration.allAppsViewMode === 4
+                readonly property bool grouped: Plasmoid.configuration.allAppsViewMode === 2
+                    || Plasmoid.configuration.allAppsViewMode === 3
 
                 function tryActivate(row, col) {
-                    if (Plasmoid.configuration.allAppsViewMode === 2)
+                    if (categoryBar.selected)
+                        filteredAppsGrid.tryActivate(row < 0 ? filteredAppsGrid.lastRow() : row, col);
+                    else if (grouped)
                         allAppsCategoryGrid.tryActivate(row, col);
                     else
-                        allAppsGrid.tryActivate(row, col);
+                        allAppsGrid.tryActivate(row < 0 ? allAppsGrid.lastRow() : row, col);
                 }
 
-                function onViewModeChanged() {
-                    if (Plasmoid.configuration.allAppsViewMode === 2) {
-                        ensureCategoryModel();
-                    }
+                readonly property int gridHeight: Math.max(1, view.height - allAppsHeader.height - spacing - 8)
+                // Keep whole rows above the category buttons. Split spare space
+                // between tile rows rather than showing an unlabelled bottom row.
+                readonly property int tileRows: Math.max(1, Math.floor(gridHeight / root.stripCellHeight))
+                readonly property int tileHeight: Math.min(root.stripCellHeight + 20, Math.floor(gridHeight / tileRows))
+                readonly property int tileArea: tileRows * tileHeight
+                function tileWidth(available) {
+                    const columns = Math.max(1, Math.floor(available / 108));
+                    return Math.max(1, Math.floor(available / columns));
                 }
 
-                RowLayout {
+                AppSection {
                     id: allAppsHeader
-                    width: parent.width
-                    height: butttonActionAllApps.implicitHeight
-
-                    Kirigami.Icon {
-                        source: 'application-menu'
-                        implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                        implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                    }
-
-                    PlasmaExtras.Heading {
-                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.8)
-                        level: 5
-                        text: i18n("All apps")
-                        Layout.leftMargin: Kirigami.Units.smallSpacing
-                        font.weight: Font.Bold
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    AToolButton {
-                        flat: true
-                        iconName: 'folder-new'
-                        text: i18n("New Folder")
-                        buttonHeight: 25
-                        onClicked: {
-                            newAllAppsFolderNameField.text = "";
-                            createAllAppsFolderOverlay.visible = true;
-                            newAllAppsFolderNameField.forceActiveFocus();
-                        }
-                    }
-
-                    AToolButton {
-                        flat: false
-                        iconName: 'go-previous'
-                        text: i18n("Pinned")
-                        buttonHeight: 25
-                        onClicked: view.currentIndex = 0
+                    title: categoryBar.selected ? categoryBar.selected.title : i18n("All apps")
+                    onCreateRequested: {
+                        newAllAppsFolderNameField.text = "";
+                        createAllAppsFolderOverlay.visible = true;
+                        newAllAppsFolderNameField.forceActiveFocus();
                     }
                 }
 
@@ -1508,20 +1785,23 @@ PlasmaCore.Dialog {
                     id: allAppsGridContainer
                     width: parent.width
                     height: allAppsGrid.height
-                    visible: Plasmoid.configuration.allAppsViewMode !== 2
+                    visible: !allAppsPage.grouped && !categoryBar.selected
 
                     Row {
                         id: allAppsGridRow
                         width: parent.width
-                        spacing: Kirigami.Units.smallSpacing
+                        spacing: allAppsPage.categoryGridMode ? 0 : Kirigami.Units.smallSpacing
 
                         // Alphabet slider — LEFT side
                         Item {
                             id: alphabetSliderWrapper
-                            width: Kirigami.Units.gridUnit * 1.5
+                            visible: !allAppsPage.categoryGridMode
+                            width: allAppsPage.categoryGridMode ? 0 : Kirigami.Units.gridUnit * 1.5
                             height: allAppsGrid.height
 
                             property string activeLetter: ""
+                            // Keep all 27 hit zones, but thin out labels on short lists.
+                            readonly property int labelStep: Math.max(1, Math.ceil(27 * 13 / Math.max(1, height)))
 
                             Column {
                                 anchors.fill: parent
@@ -1538,7 +1818,8 @@ PlasmaCore.Dialog {
                                         Text {
                                             anchors.centerIn: parent
                                             text: modelData
-                                            font.pixelSize: Math.max(7, Math.min(11, parent.height * 0.72))
+                                            visible: index % alphabetSliderWrapper.labelStep === Math.floor(alphabetSliderWrapper.labelStep / 2)
+                                            font.pixelSize: Math.max(9, Math.min(11, parent.height * 0.72))
                                             color: alphabetSliderWrapper.activeLetter === modelData
                                                    ? Kirigami.Theme.highlightColor
                                                    : Kirigami.Theme.textColor
@@ -1585,19 +1866,22 @@ PlasmaCore.Dialog {
                         // App grid — RIGHT side
                         ItemGridView {
                             id: allAppsGrid
+                            edgeHovered: scrollEdge.containsMouse && scrollEdge.activeGrid === allAppsGrid
                             width: parent.width - alphabetSliderWrapper.width - parent.spacing
-                            height: Math.floor((view.height - allAppsHeader.height - Kirigami.Units.largeSpacing * 2) / cellHeight) * cellHeight
-                            itemColumns: Plasmoid.configuration.allAppsViewMode === 1 ? 1 : 2
+                            categoryTiles: allAppsPage.categoryGridMode
+                            height: categoryTiles ? allAppsPage.tileArea
+                                : Math.floor((view.height - allAppsHeader.height - Kirigami.Units.largeSpacing * 2) / cellHeight) * cellHeight
+                            itemColumns: categoryTiles || Plasmoid.configuration.allAppsViewMode === 1 ? 1 : 2
                             dragEnabled: true
                             dropEnabled: false
                             verticalScrollBarPolicy: PC3.ScrollBar.AsNeeded
-                            cellWidth: Plasmoid.configuration.allAppsViewMode === 1
-                                       ? root.cellSizeWidth
-                                       : width - Kirigami.Units.gridUnit * 2
-                            cellHeight: Plasmoid.configuration.allAppsViewMode === 1
-                                        ? root.cellSizeHeight
-                                        : root.iconSize + Kirigami.Units.gridUnit + Kirigami.Units.largeSpacing
-                            iconSize: root.iconSize
+                            cellWidth: categoryTiles ? allAppsPage.tileWidth(availableGridWidth)
+                                : itemColumns === 1 ? Math.max(1, Math.floor(availableGridWidth / rootItem.columns))
+                                : width - Kirigami.Units.gridUnit * 2
+                            cellHeight: categoryTiles ? allAppsPage.tileHeight
+                                : itemColumns === 1 ? root.cellSizeHeight : root.iconSize + Kirigami.Units.gridUnit + Kirigami.Units.largeSpacing
+                            iconSize: categoryTiles ? root.stripIconSize : itemColumns === 1 ? root.tileIconSize : root.iconSize
+                            onKeyNavDown: if (categoryTiles) searchField.forceActiveFocus()
                             clip: true
                             onKeyNavUp: {
                                 searchField.focus = true;
@@ -1643,33 +1927,86 @@ PlasmaCore.Dialog {
                     }
                 }
 
-                ItemMultiGridView {
-                    id: allAppsCategoryGrid
-                    visible: Plasmoid.configuration.allAppsViewMode === 2
-                    width: rootItem.widthComputed
-                    height: visible
-                            ? view.height - allAppsHeader.height - Kirigami.Units.largeSpacing * 2
-                            : 0
-                    itemColumns: 2
-                    cellWidth: rootItem.widthComputed - Kirigami.Units.gridUnit * 2
-                    cellHeight: root.iconSize + Kirigami.Units.gridUnit + Kirigami.Units.largeSpacing
-                    grabFocus: false
-                    onKeyNavUp: {
-                        searchField.focus = true;
-                        allAppsCategoryGrid.focus = false;
+                Item {
+                    id: categoryPages
+                    visible: allAppsPage.grouped || !!categoryBar.selected
+                    width: parent.width
+                    height: visible ? allAppsPage.gridHeight : 0
+
+                    ItemMultiGridView {
+                        id: allAppsCategoryGrid
+                        edgeHovered: scrollEdge.containsMouse && scrollEdge.activeGrid === allAppsCategoryGrid
+                        sortMode: Plasmoid.configuration.allAppsSortMode
+                        dates: shortcutDates.dates
+                        horizontalRows: Plasmoid.configuration.allAppsViewMode === 3
+                        indexOnly: !allAppsPage.grouped
+                        opacity: categoryBar.selected ? 0 : 1
+                        enabled: !categoryBar.selected
+                        Accessible.ignored: !enabled
+                        width: parent.width
+                        height: parent.height
+                        itemColumns: 2
+                        cellWidth: Math.max(1, width - Kirigami.Units.gridUnit * 2)
+                        cellHeight: horizontalRows ? root.stripCellHeight : Math.max(52, root.iconSize + 20)
+                        grabFocus: false
+                        onKeyNavUp: searchField.forceActiveFocus()
+                        onKeyNavDown: searchField.forceActiveFocus()
                     }
+
+                    // Filtering does not move the underlying rows or lose their scroll positions.
+                    ItemGridView {
+                        id: filteredAppsGrid
+                        edgeHovered: scrollEdge.containsMouse && scrollEdge.activeGrid === filteredAppsGrid
+                        visible: !!categoryBar.selected
+                        width: parent.width
+                        height: allAppsPage.tileArea
+                        clip: true
+                        categoryTiles: true
+                        itemColumns: 1
+                        dragEnabled: true
+                        dropEnabled: false
+                        verticalScrollBarPolicy: PC3.ScrollBar.AsNeeded
+                        cellWidth: allAppsPage.tileWidth(availableGridWidth)
+                        cellHeight: allAppsPage.tileHeight
+                        iconSize: root.stripIconSize
+                        model: categoryBar.selected ? categoryBar.selected.apps : null
+                        onModelChanged: { currentIndex = -1; contentY = 0; }
+                        onKeyNavUp: searchField.forceActiveFocus()
+                        onKeyNavDown: searchField.forceActiveFocus()
+                    }
+                }
+            }
+
+        }
+
+        // Search opens in place, without swiping past the other application pages.
+        FocusScope {
+            id: searchLayer
+            anchors.left: view.left
+            anchors.right: view.right
+            anchors.top: quickActionsBar.top
+            anchors.topMargin: 8
+            anchors.bottom: footer.top
+            anchors.bottomMargin: 12
+            clip: true
+            visible: root.searching
+            opacity: root.searching ? 1 : 0
+            Behavior on opacity {
+                enabled: root.searching
+                OpacityAnimator {
+                    duration: Math.min(95, Kirigami.Units.shortDuration)
+                    easing.type: Easing.OutCubic
                 }
             }
 
             // PAGE 3 — Search Results
             Item {
                 id: searchPage
-                width: rootItem.widthComputed
-                height: view.height
+                anchors.fill: parent
 
                 function tryActivate(row, col) { runnerGrid.tryActivate(row, col); }
 
-                // ── Filter pills (slide in when searching, hidden in shell/palette mode) ──
+                // Reserve the entire filter row before laying out the first results.
                 Item {
                     id: filterPillsWrapper
                     anchors.top: parent.top
@@ -1679,10 +2016,6 @@ PlasmaCore.Dialog {
                     height: (root.searching && !searchField.text.startsWith('>') && !searchField.text.startsWith('/'))
                             ? pillsRow.implicitHeight + Kirigami.Units.smallSpacing * 2
                             : 0
-
-                    Behavior on height {
-                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                    }
 
                     Row {
                         id: pillsRow
@@ -1793,14 +2126,10 @@ PlasmaCore.Dialog {
                     property string calcResult: {
                         var expr = calcQuery;
                         if (!expr) return "";
-                        try {
-                            var r = Function("return (" + expr + ")")();
-                            if (r === undefined || (typeof r === "number" && isNaN(r))) return "";
-                            return String(r);
-                        } catch(e) { return ""; }
+                        const value = Calculator.evaluate(expr);
+                        return Number.isFinite(value) ? String(Number(value.toPrecision(14))) : "";
                     }
 
-                    // Inline AI: /ai <prompt>
                     property var filteredCmds: {
                         var q = paletteQuery;
                         if (q === "") return rootItem.paletteCommands;
@@ -1885,12 +2214,11 @@ PlasmaCore.Dialog {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                executable.exec("printf '%s' '" + commandPaletteContainer.calcResult + "' | xclip -selection clipboard 2>/dev/null || printf '%s' '" + commandPaletteContainer.calcResult + "' | xsel --clipboard --input 2>/dev/null");
+                                rootItem.copyResult(commandPaletteContainer.calcResult);
                             }
                         }
                     }
 
-                    // AI result card
                     // Hint when nothing narrowed yet
                     Text {
                         visible: commandPaletteContainer.paletteQuery === ""
@@ -1917,8 +2245,7 @@ PlasmaCore.Dialog {
 
                         Keys.onReturnPressed: {
                             if (currentIndex >= 0 && currentIndex < model.length) {
-                                executable.exec(model[currentIndex].cmd);
-                                root.toggle();
+                                rootItem.runPaletteCommand(model[currentIndex]);
                             }
                         }
                         Keys.onEscapePressed: {
@@ -1992,8 +2319,7 @@ PlasmaCore.Dialog {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    executable.exec(modelData.cmd);
-                                    root.toggle();
+                                    rootItem.runPaletteCommand(modelData);
                                 }
                             }
                         }
@@ -2003,20 +2329,23 @@ PlasmaCore.Dialog {
                 // ── Alt+1-9 hint (subtle, shown when results exist) ──
                 Text {
                     anchors.right: parent.right
-                    anchors.top: filterPillsWrapper.bottom
-                    anchors.topMargin: 2
-                    anchors.rightMargin: Kirigami.Units.smallSpacing
+                    id: shortcutHint
+                    anchors.verticalCenter: filterPillsWrapper.verticalCenter
+                    anchors.rightMargin: 4
                     visible: root.searching && runnerGrid.count > 0
+                             && filterPillsWrapper.height >= implicitHeight + 8
+                             && pillsRow.x + pillsRow.implicitWidth + 16 <= x
                              && !searchField.text.startsWith('/')
                              && !searchField.text.startsWith('>')
                     text: i18n("Alt+1–9 to launch")
-                    color: root.colorWithAlpha(Kirigami.Theme.textColor, 0.3)
-                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.72
+                    color: root.menuSub
+                    font.pixelSize: 12
                 }
 
                 // ── Results grid ──
                 ItemMultiGridView {
                     id: runnerGrid
+                    edgeHovered: scrollEdge.containsMouse && scrollEdge.activeGrid === runnerGrid
                     anchors.top: filterPillsWrapper.bottom
                     anchors.topMargin: Kirigami.Units.smallSpacing
                     anchors.left: parent.left
@@ -2025,21 +2354,20 @@ PlasmaCore.Dialog {
                     visible: !(root.searching && searchField.text.startsWith('/'))
                     clip: true
                     itemColumns: 3
-                    cellWidth: rootItem.widthComputed - Kirigami.Units.gridUnit * 2
+                    cellWidth: Math.max(1, width - Kirigami.Units.gridUnit * 2)
                     cellHeight: root.iconSize + Kirigami.Units.gridUnit + Kirigami.Units.largeSpacing
                     model: runnerModel
                     grabFocus: true
-                    focus: view.currentIndex === 2
-                    onKeyNavUp: {
-                        runnerGrid.focus = false;
-                        searchField.focus = true;
-                    }
+                    focus: root.searching
+                    onKeyNavUp: searchField.forceActiveFocus()
+                    onKeyNavDown: searchField.forceActiveFocus()
                 }
 
                 // ── Empty state ──
                 Column {
                     anchors.centerIn: parent
-                    visible: root.searching && !searchField.text.startsWith('/') && runnerGrid.count === 0
+                    visible: root.searching && !emptyStateDelay.running
+                             && !searchField.text.startsWith('/') && runnerGrid.count === 0
                     spacing: Kirigami.Units.largeSpacing
 
                     Kirigami.Icon {
@@ -2054,7 +2382,8 @@ PlasmaCore.Dialog {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: {
-                            if (searchField.text.startsWith('>') && Plasmoid.configuration.enableShellRunner) {
+                            if (searchField.text.startsWith('>')) {
+                                if (!Plasmoid.configuration.enableShellRunner) return i18n("Shell commands are disabled");
                                 var cmd = searchField.text.slice(1).trim();
                                 return cmd.length > 0
                                     ? i18n("Press Enter to run: %1", cmd)
@@ -2074,18 +2403,45 @@ PlasmaCore.Dialog {
             }
         }
 
-        PlasmaExtras.PlasmoidHeading {
-            id: footer
-            contentWidth: parent.width
-            contentHeight: Kirigami.Units.gridUnit * 3
-            anchors.bottom: parent.bottom
-            position: PC3.ToolBar.Footer
+        // The clipped pages end at the scrollbar. Include the blank margin to its right.
+        MouseArea {
+            id: scrollEdge
+            hoverEnabled: true
+            readonly property Item activeGrid: root.searching ? runnerGrid
+                : view.currentIndex !== 1 ? null : categoryBar.selected ? filteredAppsGrid
+                : allAppsPage.grouped ? allAppsCategoryGrid : allAppsGrid
+            anchors.left: view.right
+            anchors.right: parent.right
+            anchors.top: root.searching ? searchLayer.top : view.top
+            anchors.bottom: footer.top
+            enabled: activeGrid !== null && activeGrid.visible
+            acceptedButtons: Qt.NoButton
+            scrollGestureEnabled: true
+            onWheel: event => {
+                if (activeGrid === allAppsGrid) allAppsGrid.scrollVerticalWheel(event, true);
+                else activeGrid.scrollVerticalWheel(event);
+            }
+        }
 
+        Item {
+            id: footer
+            width: parent.width
+            height: 56
+            anchors.bottom: parent.bottom
+            clip: true
+            Rectangle {
+                anchors.fill: parent
+                color: root.colorWithAlpha(root.menuInk, 0.035)
+            }
+            Rectangle {
+                width: parent.width; height: 1
+                color: root.colorWithAlpha(root.menuInk, 0.15)
+            }
             Footer {
                 id: footerContent
                 anchors.fill: parent
-                anchors.leftMargin: Kirigami.Units.gridUnit
-                anchors.rightMargin: Kirigami.Units.gridUnit
+                anchors.leftMargin: root.pageInset - 8
+                anchors.rightMargin: root.pageInset - 8
                 onTabOut: searchField.forceActiveFocus()
             }
         }
@@ -2107,12 +2463,15 @@ PlasmaCore.Dialog {
 
         Timer {
             id: searchDebounce
-            interval: 120
+            interval: 75
             repeat: false
             onTriggered: {
                 runnerModel.query = searchField.text;
             }
         }
+
+        // Don't flash "No results" between the first keystroke and a runner's reply.
+        Timer { id: emptyStateDelay; interval: 220 }
 
         // ── All Apps grid — activation dispatch ──────────────────────────────
         Connections {
@@ -2125,14 +2484,14 @@ PlasmaCore.Dialog {
                 } else {
                     // App item (regular or indented folder child)
                     if (entry.sourceRow >= 0) {
-                        sortedAppsModel.trigger(entry.sourceRow, "", null);
+                        rootItem.flatAppsModel.trigger(entry.sourceRow, "", null);
                         root.toggle();
                     } else {
-                        // Indented child — look up row in sortedAppsModel by favoriteId
-                        for (var i = 0; i < sortedAppsModel.rowCount(); i++) {
-                            var midx = sortedAppsModel.index(i, 0);
-                            if (sortedAppsModel.data(midx, rootItem.kickerFavoriteIdRole) === entry.favoriteId) {
-                                sortedAppsModel.trigger(i, "", null);
+                        // Indented child — look up row in rootItem.flatAppsModel by favoriteId
+                        for (var i = 0; i < rootItem.flatAppsModel.rowCount(); i++) {
+                            var midx = rootItem.flatAppsModel.index(i, 0);
+                            if (rootItem.flatAppsModel.data(midx, rootItem.kickerFavoriteIdRole) === entry.favoriteId) {
+                                rootItem.flatAppsModel.trigger(i, "", null);
                                 root.toggle();
                                 return;
                             }
@@ -2149,7 +2508,7 @@ PlasmaCore.Dialog {
                 if (index < 0 || index >= allAppsComboModel.count) return
                 var entry = allAppsComboModel.get(index)
                 if (!entry || entry.itemType !== "folder") return
-                var cols = Math.max(1, Math.floor(allAppsGrid.width / allAppsGrid.cellWidth))
+                var cols = allAppsGrid.visibleCells
                 var row = Math.floor(index / cols)
                 var itemY = row * allAppsGrid.cellHeight - allAppsGrid.contentY
                 var p = allAppsGrid.mapToItem(rootItem, allAppsGrid.width * 0.55,
@@ -2968,13 +3327,13 @@ PlasmaCore.Dialog {
                     var f = rootItem.allAppsFoldersData[fi]
                     if (f.items) for (var j = 0; j < f.items.length; j++) otherIds[f.items[j]] = true
                 }
-                for (var i = 0; i < sortedAppsModel.rowCount(); i++) {
-                    var midx = sortedAppsModel.index(i, 0)
-                    var fid = sortedAppsModel.data(midx, rootItem.kickerFavoriteIdRole) || ""
+                for (var i = 0; i < rootItem.flatAppsModel.rowCount(); i++) {
+                    var midx = rootItem.flatAppsModel.index(i, 0)
+                    var fid = rootItem.flatAppsModel.data(midx, rootItem.kickerFavoriteIdRole) || ""
                     if (!fid || otherIds[fid]) continue
                     pickerAppsModel.append({
-                        appName: sortedAppsModel.data(midx, rootItem.kickerDisplayRole) || rootItem.displayNameForId(fid),
-                        appIcon: sortedAppsModel.data(midx, rootItem.kickerDecorationRole) || rootItem.iconForId(fid),
+                        appName: rootItem.flatAppsModel.data(midx, rootItem.kickerDisplayRole) || rootItem.displayNameForId(fid),
+                        appIcon: rootItem.flatAppsModel.data(midx, rootItem.kickerDecorationRole) || rootItem.iconForId(fid),
                         appId: fid,
                         inFolder: folderItems.indexOf(fid) >= 0
                     })
@@ -3056,9 +3415,9 @@ PlasmaCore.Dialog {
                             model: pickerAppsModel
                             clip: true
 
-                            PC3.ScrollBar.vertical: PC3.ScrollBar {
-                                policy: pickerListView.contentHeight > pickerListView.height
-                                        ? PC3.ScrollBar.AlwaysOn : PC3.ScrollBar.AlwaysOff
+                            PC3.ScrollBar.vertical: MenuScrollBar {
+                                leftPadding: 0
+                                rightPadding: 0
                                 width: 6
                             }
 
@@ -3158,19 +3517,21 @@ PlasmaCore.Dialog {
             if (event.modifiers === Qt.ControlModifier) {
                 var digit = event.key - Qt.Key_1;
                 if (digit >= 0 && digit <= 8) {
-                    var perPage = Plasmoid.configuration.numberColumns * Plasmoid.configuration.numberRows;
+                    var perPage = rootItem.pinnedItemsPerPage;
                     var appIdx = rootItem.pinnedCurrentPage * perPage + digit;
-                    if (appIdx < globalFavorites.count) {
+                    if (rootItem.pinsShown && !root.searching && view.currentIndex === 0 && digit < perPage && appIdx < globalFavoritesGrid.count) {
                         event.accepted = true;
-                        rootItem.recordLaunch(globalFavorites.favorites[appIdx]);
-                        globalFavorites.trigger(appIdx, "", null);
+                        const pins = globalFavoritesGrid.model;
+                        const appId = pins.data(pins.index(appIdx, 0), rootItem.kickerFavoriteIdRole);
+                        if (appId) rootItem.recordLaunch(appId);
+                        pins.trigger(appIdx, "", null);
                         root.toggle();
                     }
                     return;
                 }
             }
             // Alt+1-9 — quick-launch Nth search result
-            if (view.currentIndex === 2 && event.modifiers === Qt.AltModifier) {
+            if (root.searching && event.modifiers === Qt.AltModifier) {
                 var altDigit = event.key - Qt.Key_1;
                 if (altDigit >= 0 && altDigit <= 8) {
                     event.accepted = true;
@@ -3200,8 +3561,12 @@ PlasmaCore.Dialog {
             if (event.key === Qt.Key_Escape) {
                 event.accepted = true;
                 if (root.searching) {
-                    reset();
-                } else if (view.currentIndex === 1) {
+                    searchField.clear();
+                    searchField.forceActiveFocus();
+                } else if (categoryBar.selected) {
+                    categoryBar.selected = null;
+                    searchField.forceActiveFocus();
+                } else if (view.currentIndex === 1 && rootItem.startPage === 0) {
                     view.currentIndex = 0;
                     searchField.focus = true;
                 } else {
@@ -3231,16 +3596,13 @@ PlasmaCore.Dialog {
     }
 
     function setModels() {
-        globalFavoritesGrid.model = globalFavorites;
         // Row order: [RecentApps(0), RecentDocs(1 if enabled), AllApps(1 or 2)]
         recentAppsListView.model = rootModel.modelForRow(0);
         var allAppsRow = Plasmoid.configuration.showRecentDocs ? 2 : 1;
-        sortedAppsModel.sourceModel = rootModel.modelForRow(allAppsRow);
+        rootItem.flatAppsModel = rootModel.modelForRow(allAppsRow);
         allAppsGrid.model = allAppsComboModel;
         rootItem.buildAllAppsCombo();
-        if (Plasmoid.configuration.showRecentDocs) {
-            documentsGrid.model = rootModel.modelForRow(1);
-        }
+        documentsGrid.model = Plasmoid.configuration.showRecentDocs ? rootModel.modelForRow(1) : null;
     }
 
     property bool categoryModelLoaded: false
@@ -3274,14 +3636,14 @@ PlasmaCore.Dialog {
                 var c = name[0].toUpperCase();
                 if (letter === "#") {
                     if (c < "A" || c > "Z") { targetIndex = i; break; }
-                } else if (c >= letter) {
+                } else if (c === letter) {
                     targetIndex = i; break;
                 }
             }
         }
         if (targetIndex < 0) return;
 
-        var columns = Math.max(1, Math.floor(allAppsGrid.width / allAppsGrid.cellWidth));
+        var columns = allAppsGrid.visibleCells;
         var targetY = Math.floor(targetIndex / columns) * allAppsGrid.cellHeight;
         var maxY = Math.max(0, allAppsGrid.contentHeight - allAppsGrid.height);
         targetY = Math.min(targetY, maxY);

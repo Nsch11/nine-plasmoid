@@ -1,5 +1,7 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 import QtQuick 2.15
 import QtQuick.Layouts 1.15
+import QtQuick.Window 2.15
 import QtQuick.Controls 2.15
 import QtCore
 
@@ -8,7 +10,6 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
 
 import org.kde.plasma.private.kicker 0.1 as Kicker
-import org.kde.coreaddons 1.0 as KCoreAddons
 import org.kde.plasma.private.shell
 
 import org.kde.kwindowsystem
@@ -20,9 +21,11 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.sessions
 
-RowLayout{
+RowLayout {
+    id: bar
 
-    spacing: Kirigami.Units.largeSpacing
+    spacing: 8
+    property alias searchSlot: searchSpace
 
     signal tabOut
 
@@ -31,163 +34,148 @@ RowLayout{
         tabOut();
     }
 
-    KCoreAddons.KUser {   id: kuser  }
-    //Logic {   id: logic }
+    SessionManagement { id: sessionManager }
 
-    SessionManagement {
-        id: sessionManager
+    // Adapted from MineTech13, PR 25. Let the popup release focus before Plasma asks.
+    function runSessionAction(action) {
+        if (sessionTimer.running || !root.visible) return;
+        sessionTimer.action = action;
+        root.visible = false;
+        sessionTimer.start();
+    }
+
+    Timer {
+        id: sessionTimer
+        interval: 250
+        property string action
+        onTriggered: {
+            if (root.visible) return;
+            switch (action) {
+            case "lock": if (sessionManager.canLock) sessionManager.lock(); break;
+            case "logout": if (sessionManager.canLogout) sessionManager.requestLogout(); break;
+            case "sleep": if (sessionManager.canSuspend) sessionManager.suspend(); break;
+            case "reboot": if (sessionManager.canReboot) sessionManager.requestReboot(); break;
+            case "shutdown": if (sessionManager.canShutdown) sessionManager.requestShutdown(); break;
+            }
+        }
+    }
+
+    readonly property bool logoutAllowed: sessionManager.canLogout && Plasmoid.configuration.footerShowLogout
+    readonly property bool sleepAllowed: sessionManager.canSuspend && Plasmoid.configuration.showSleepButton
+    readonly property bool rebootAllowed: sessionManager.canReboot && Plasmoid.configuration.showRestartButton
+    readonly property bool shutdownAllowed: sessionManager.canShutdown && Plasmoid.configuration.showShutdownButton
+    readonly property bool compact: Plasmoid.configuration.compactPower
+
+    component BarButton: PlasmaComponents3.ToolButton {
+        required property string label
+        Layout.preferredWidth: 36
+        Layout.preferredHeight: 36
+        icon.width: 22
+        icon.height: 22
+        Accessible.name: label
+        PlasmaComponents3.ToolTip.delay: 450
+        PlasmaComponents3.ToolTip.visible: hovered
+        PlasmaComponents3.ToolTip.text: label
+    }
+
+    BarButton {
+        label: i18n("User Home")
+        icon.name: "user-home"
+        visible: Plasmoid.configuration.footerShowHome
+        onClicked: {
+            root.visible = false;
+            Qt.openUrlExternally(StandardPaths.writableLocation(StandardPaths.HomeLocation));
+        }
+    }
+
+    BarButton {
+        label: i18n("System Preferences")
+        icon.name: "configure"
+        visible: Plasmoid.configuration.footerShowSettings
+        onClicked: {
+            root.visible = false;
+            executable.exec("systemsettings");
+        }
     }
 
     Item {
-        implicitWidth: userInfoRow.implicitWidth
-        implicitHeight: userInfoRow.implicitHeight
-        Layout.alignment: Qt.AlignVCenter
-
-        RowLayout {
-            id: userInfoRow
-            anchors.fill: parent
-
-            Image {
-                id: iconUser
-                source: {
-                    var faceUrl = kuser.faceIconUrl.toString()
-                    if (faceUrl !== "") {
-                        return faceUrl
-                    }
-                    return "file://usr/share/icons/breeze/apps/48/kuser.svg"
-                }
-                cache: false
-                visible: source !== ""
-                sourceSize.height: parent.height * 0.7
-                sourceSize.width: parent.height * 0.7
-                fillMode: Image.PreserveAspectFit
-                Layout.alignment: Qt.AlignVCenter
-                layer.enabled: true
-            }
-
-            PlasmaExtras.Heading {
-                wrapMode: Text.NoWrap
-                color: Kirigami.Theme.textColor
-                level: 3
-                font.bold: true
-                text: qsTr(kuser.fullName)
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: Qt.openUrlExternally("file:///usr/share/applications/kcm_users.desktop")
-        }
-    }
-
-
-    PlasmaComponents3.ToolButton {
-        MouseArea {
-                cursorShape: Qt.PointingHandCursor
-                anchors.fill: parent
-                onClicked: Qt.openUrlExternally("file:///home/" + qsTr(kuser.loginName))
-        }
-        icon.width: 24
-        icon.height: 24
-        icon.name:  "user-home"
-        
-        Layout.leftMargin: 10
-        PlasmaComponents3.ToolTip.delay: 1000
-        PlasmaComponents3.ToolTip.timeout: 1000
-        PlasmaComponents3.ToolTip.visible: hovered
-        PlasmaComponents3.ToolTip.text: i18n("User Home")
-    }
-
-    PlasmaComponents3.ToolButton {
-        MouseArea {
-            cursorShape: Qt.PointingHandCursor
-            anchors.fill: parent
-            onClicked: executable.exec("systemsettings")
-        }
-        icon.width: 24
-        icon.height: 24
-        icon.name: "configure"
-        Layout.leftMargin: 10
-        PlasmaComponents3.ToolTip.delay: 1000
-        PlasmaComponents3.ToolTip.timeout: 1000
-        PlasmaComponents3.ToolTip.visible: hovered
-        PlasmaComponents3.ToolTip.text: i18n("System Preferences")
-    }
-
-    Item{
+        id: searchSpace
         Layout.fillWidth: true
+        Layout.preferredHeight: 32
+        Layout.leftMargin: 8
+        Layout.rightMargin: 8
+        Layout.alignment: Qt.AlignVCenter
     }
 
-
-
-    PlasmaComponents3.ToolButton {
-            MouseArea {
-                cursorShape: Qt.PointingHandCursor
-                anchors.fill: parent
-                onClicked: sessionManager.requestLogout()  
-                }
-        icon.width: 24
-        icon.height: 24
-        icon.name: "system-lock-screen"
-        
-        Layout.rightMargin: 10
-        PlasmaComponents3.ToolTip.delay: 1000
-        PlasmaComponents3.ToolTip.timeout: 1000
-        PlasmaComponents3.ToolTip.visible: hovered
-        PlasmaComponents3.ToolTip.text: i18n("Logout")
-        visible: sessionManager.canLock
-    }
-    
-    PlasmaComponents3.ToolButton {
-            MouseArea {
-                cursorShape: Qt.PointingHandCursor
-                anchors.fill: parent
-                onClicked: sessionManager.suspend()
-                }
-        icon.width: 24
-        icon.height: 24
-        icon.name:  "system-suspend"
-        Layout.rightMargin: 10
-        PlasmaComponents3.ToolTip.delay: 1000
-        PlasmaComponents3.ToolTip.timeout: 1000
-        PlasmaComponents3.ToolTip.visible: hovered
-        PlasmaComponents3.ToolTip.text: i18n("Sleep")
-        visible: sessionManager.canSuspend && Plasmoid.configuration.showSleepButton
+    BarButton {
+        label: i18n("Logout")
+        icon.name: "system-log-out"
+        visible: !bar.compact && bar.logoutAllowed
+        onClicked: bar.runSessionAction("logout")
     }
 
-    PlasmaComponents3.ToolButton {
-            MouseArea {
-                cursorShape: Qt.PointingHandCursor
-                anchors.fill: parent
-                onClicked: sessionManager.requestReboot()
-                }
-        icon.width: 24
-        icon.height: 24
-        icon.name:  "system-reboot"
-        Layout.rightMargin: 10
-        PlasmaComponents3.ToolTip.delay: 1000
-        PlasmaComponents3.ToolTip.timeout: 1000
-        PlasmaComponents3.ToolTip.visible: hovered
-        PlasmaComponents3.ToolTip.text: i18n("Restart")
-        visible: sessionManager.canReboot && Plasmoid.configuration.showRestartButton
-    }
-    PlasmaComponents3.ToolButton {
-            MouseArea {
-                cursorShape: Qt.PointingHandCursor
-                anchors.fill: parent
-                onClicked: sessionManager.requestShutdown()
-                }
-        icon.width: 24
-        icon.height: 24
-        icon.name:  "system-shutdown"
-        Layout.rightMargin: 10
-        PlasmaComponents3.ToolTip.delay: 1000
-        PlasmaComponents3.ToolTip.timeout: 1000
-        PlasmaComponents3.ToolTip.visible: hovered
-        PlasmaComponents3.ToolTip.text: i18n("Shutdown")
-        visible: sessionManager.canShutdown && Plasmoid.configuration.showShutdownButton
+    BarButton {
+        label: i18n("Sleep")
+        icon.name: "system-suspend"
+        visible: !bar.compact && bar.sleepAllowed
+        onClicked: bar.runSessionAction("sleep")
     }
 
-    
+    BarButton {
+        label: i18n("Restart")
+        icon.name: "system-reboot"
+        visible: !bar.compact && bar.rebootAllowed
+        onClicked: bar.runSessionAction("reboot")
+    }
+
+    BarButton {
+        label: i18n("Shutdown")
+        icon.name: "system-shutdown"
+        visible: !bar.compact && bar.shutdownAllowed
+        onClicked: bar.runSessionAction("shutdown")
+    }
+
+    BarButton {
+        label: i18n("Session actions")
+        icon.name: "system-shutdown"
+        visible: bar.compact && (bar.logoutAllowed || bar.sleepAllowed || bar.rebootAllowed || bar.shutdownAllowed)
+        onClicked: powerMenu.open()
+        Menu {
+            id: powerMenu
+            y: -height
+            x: parent.width - width
+            MenuItem {
+                text: i18n("Logout")
+                icon.name: "system-log-out"
+                visible: bar.logoutAllowed
+                enabled: visible
+                height: visible ? implicitHeight : 0
+                onTriggered: bar.runSessionAction("logout")
+            }
+            MenuItem {
+                text: i18n("Sleep")
+                icon.name: "system-suspend"
+                visible: bar.sleepAllowed
+                enabled: visible
+                height: visible ? implicitHeight : 0
+                onTriggered: bar.runSessionAction("sleep")
+            }
+            MenuItem {
+                text: i18n("Restart")
+                icon.name: "system-reboot"
+                visible: bar.rebootAllowed
+                enabled: visible
+                height: visible ? implicitHeight : 0
+                onTriggered: bar.runSessionAction("reboot")
+            }
+            MenuItem {
+                text: i18n("Shutdown")
+                icon.name: "system-shutdown"
+                visible: bar.shutdownAllowed
+                enabled: visible
+                height: visible ? implicitHeight : 0
+                onTriggered: bar.runSessionAction("shutdown")
+            }
+        }
+    }
 }

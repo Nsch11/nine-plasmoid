@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- NINE contributors modified this file on 2026-12-20. See SOURCES.md. -->
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
@@ -21,7 +22,8 @@
     </entry>
 
     <entry name="icon" type="String">
-      <default>start-here-kde</default>
+      <!-- An empty override selects the SVG bundled with this widget. -->
+      <default></default>
     </entry>
     <entry name="useCustomButtonImage" type="Bool">
       <default>false</default>
@@ -42,11 +44,11 @@
     </entry>
 
     <entry name="numberColumns" type="Int">
-    <default>6</default>
+    <default>4</default>
     </entry>
 
     <entry name="numberRows" type="Int">
-    <default>4</default>
+    <default>3</default>
     </entry>
 
     <entry name="favoriteApps" type="StringList">
@@ -82,7 +84,7 @@
     </entry>
     <entry name="showAtCenter" type="Bool">
        <default>true</default>
-   </entry>   
+   </entry>
     <entry name="favoritesPortedToKAstats" type="Bool">
       <label>Are the favorites ported to use KActivitiesStats to allow per-activity favorites</label>
       <default>false</default>
@@ -93,7 +95,7 @@
     </entry>
 
     <entry name="allAppsViewMode" type="Int">
-      <default>0</default>
+      <default>4</default>
     </entry>
 
     <entry name="allAppsSortMode" type="Int">
@@ -101,15 +103,15 @@
     </entry>
 
     <entry name="showRecentDocs" type="Bool">
-      <default>true</default>
-    </entry>
-
-    <entry name="showRecentApps" type="Bool">
       <default>false</default>
     </entry>
 
-    <entry name="enableShellRunner" type="Bool">
+    <entry name="showRecentApps" type="Bool">
       <default>true</default>
+    </entry>
+
+    <entry name="enableShellRunner" type="Bool">
+      <default>false</default>
     </entry>
 
     <entry name="showSleepButton" type="Bool">
@@ -150,10 +152,6 @@
       <label>Weather location longitude</label>
     </entry>
 
-    <entry name="lastUpdateCheckTime" type="Int">
-      <default>0</default>
-      <label>Timestamp of last update check</label>
-    </entry>
 
     <entry name="appLaunchCounts" type="String">
       <default></default>
@@ -161,6 +159,51 @@
 
     <entry name="allAppsFolders" type="String">
       <default></default>
+    </entry>
+    <entry name="startView" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="showPinned" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showAllApps" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="pinnedIconSize" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="pinnedSortMode" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="showDescriptions" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showUserName" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showUserAvatar" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="avatarSize" type="Int">
+      <default>1</default>
+    </entry>
+    <entry name="recentOrdering" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="highlightNewApps" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="footerShowHome" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="footerShowSettings" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="footerShowLogout" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="compactPower" type="Bool">
+      <default>false</default>
     </entry>
   </group>
 </kcfg>

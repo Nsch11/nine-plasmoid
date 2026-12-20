@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /*
     SPDX-FileCopyrightText: 2015 Eike Hein <hein@kde.org>
 
@@ -27,7 +28,127 @@ FocusScope {
     property bool dragEnabled: true
     property bool dropEnabled: false
     property bool showLabels: true
-    property bool labels2lines: false
+    property bool labels2lines: root.twoLineLabels
+    property bool homeTiles: false
+    property bool horizontalRow: false
+    property bool categoryTiles: false
+    property bool edgeHovered: false
+
+    // A wheel step is one row. Trackpads retain their own pixel movement.
+    function scrollVerticalWheel(event, fromEdge = false) {
+        const delta = event.pixelDelta.y || event.angleDelta.y / 120 * cellHeight;
+        if ((!categoryTiles && !fromEdge) || !delta) { event.accepted = false; return; }
+        event.accepted = true;
+        if (gridView.dragging || hoverArea.pressed || gridBar.pressed) return;
+        const top = gridView.originY;
+        const end = top + Math.max(0, gridView.contentHeight - gridView.height);
+        const smooth = !event.pixelDelta.y && Kirigami.Units.longDuration > 0;
+        const from = smooth && verticalSlide.running ? verticalSlide.to : gridView.contentY;
+        const target = Math.max(top, Math.min(end, from - delta));
+        if (smooth && target === from) return;
+        verticalSlide.stop();
+        gridView.cancelFlick();
+        if (pointerSelection) gridView.currentIndex = -1;
+        if (!smooth) { gridView.contentY = target; return; }
+        verticalSlide.from = gridView.contentY;
+        verticalSlide.to = target;
+        verticalSlide.start();
+    }
+
+    NumberAnimation {
+        id: verticalSlide
+        target: gridView
+        property: "contentY"
+        duration: Math.min(165, Kirigami.Units.longDuration)
+        easing.type: Easing.OutCubic
+        onFinished: {
+            if (itemGrid.visible && itemGrid.enabled && itemGrid.pointerInside) {
+                hoverArea.lastX = hoverArea.lastY = -1;
+                hoverArea.updatePositionProperties(hoverArea.mouseX, hoverArea.mouseY);
+            }
+        }
+    }
+
+    onCategoryTilesChanged: verticalSlide.stop()
+    onHeightChanged: if (verticalSlide.running) verticalSlide.stop()
+    onWidthChanged: if (verticalSlide.running) verticalSlide.stop()
+
+    readonly property bool pointerInside: hoverArea.containsMouse && !hoverArea.pressed && !actionMenu.opened
+    readonly property int visibleCells: Math.max(1, Math.floor(
+        (categoryTiles ? availableGridWidth : width) / Math.max(cellWidth, 1)))
+    // Consecutive wheel events build on the destination, even between frames.
+    readonly property int firstCell: rowSlide.running ? rowSlide.destination :
+        Math.max(0, Math.round((gridView.contentX - gridView.originX) / Math.max(cellWidth, 1)))
+    readonly property int lastFirstCell: Math.max(0, count - visibleCells)
+    property real wheelRemainder: 0
+
+    NumberAnimation {
+        id: rowSlide
+        property int destination: 0
+        target: gridView
+        property: "contentX"
+        easing.type: Easing.OutCubic
+        onFinished: {
+            // Hit-test the new icon even if the pointer hasn't moved.
+            if (itemGrid.visible && itemGrid.enabled && itemGrid.pointerInside) {
+                hoverArea.lastX = hoverArea.lastY = -1;
+                hoverArea.updatePositionProperties(hoverArea.mouseX, hoverArea.mouseY);
+            }
+        }
+    }
+
+    onHorizontalRowChanged: if (!horizontalRow) rowSlide.stop()
+    onVisibleChanged: {
+        if (!visible && rowSlide.running) rowSlide.complete();
+        if (!visible && verticalSlide.running) verticalSlide.complete();
+    }
+    onLastFirstCellChanged: {
+        if (rowSlide.running && rowSlide.destination > lastFirstCell) {
+            rowSlide.stop();
+            gridView.contentX = gridView.originX + lastFirstCell * cellWidth;
+        }
+    }
+
+    function scrollRow(pixels, angle) {
+        // Collect fine wheel and touchpad movement per category, in whole tiles.
+        const change = pixels ? -pixels / Math.max(1, cellWidth / 2) : -angle / 120;
+        if (change * wheelRemainder < 0) wheelRemainder = 0;
+        wheelRemainder += change;
+        const steps = Math.trunc(wheelRemainder);
+        if (steps) {
+            wheelRemainder -= steps;
+            stepRow(steps, false);
+        }
+    }
+
+    function stepRow(direction, page) {
+        if (!horizontalRow || !lastFirstCell || hoverArea.pressed) return;
+        if (page) wheelRemainder = 0;
+        const delta = direction * (page ? visibleCells : 1);
+        const target = Math.max(0, Math.min(lastFirstCell, firstCell + delta));
+        if (target === firstCell) return;
+        rowSlide.stop();
+        gridView.cancelFlick();
+        currentIndex = -1;
+        hoverArea.lastX = hoverArea.lastY = -1;
+        slideToCell(target, page ? 195 : 150);
+    }
+
+    function slideToCell(target, duration) {
+        rowSlide.destination = target;
+        rowSlide.from = gridView.contentX;
+        rowSlide.to = gridView.originX + target * cellWidth;
+        rowSlide.duration = Math.min(duration, Kirigami.Units.longDuration);
+        rowSlide.start();
+    }
+    function selectInRow(column) {
+        if (!count) return;
+        if (rowSlide.running) rowSlide.complete();
+        pointerSelection = false;
+        currentIndex = Math.min(count - 1, firstCell + Math.max(0, column));
+        forceActiveFocus();
+    }
+    property bool pointerSelection: false
     property int itemColumns
 
     property alias currentIndex: gridView.currentIndex
@@ -45,10 +166,13 @@ FocusScope {
 
     property var horizontalScrollBarPolicy: PlasmaComponents.ScrollBar.AlwaysOff
     property var verticalScrollBarPolicy: PlasmaComponents.ScrollBar.AlwaysOff
+    // Reserve the same space on both sides even when a short category hides the scrollbar.
+    readonly property real availableGridWidth: categoryTiles
+        ? Math.max(1, width - 2 * scrollArea.reservedWidth) : scrollArea.availableWidth
     property bool bypassArrowNav: false
     onDropEnabledChanged: {
-        if (!dropEnabled && "dropPlaceHolderIndex" in model) {
-            model.dropPlaceHolderIndex = -1;
+        if (!dropEnabled && model && "dropPlaceholderIndex" in model) {
+            model.dropPlaceholderIndex = -1;
         }
     }
 
@@ -64,7 +188,7 @@ FocusScope {
             return -1;
         }
 
-        return Math.floor(currentIndex / Math.floor(width / itemGrid.cellWidth));
+        return Math.floor(currentIndex / itemGrid.visibleCells);
     }
 
     function currentCol() {
@@ -72,17 +196,22 @@ FocusScope {
             return -1;
         }
 
-        return currentIndex - (currentRow() * Math.floor(width / itemGrid.cellWidth));
+        return currentIndex - (currentRow() * itemGrid.visibleCells);
     }
 
     function lastRow() {
-        var columns = Math.floor(width / itemGrid.cellWidth);
+        var columns = itemGrid.visibleCells;
         return Math.ceil(count / columns) - 1;
     }
 
     function tryActivate(row, col) {
+        pointerSelection = false;
         if (count) {
-            var columns = Math.floor(width / itemGrid.cellWidth);
+            var columns = itemGrid.visibleCells;
+            if (homeTiles) {
+                row = Math.min(row, rootItem.pinnedVisibleRows - 1)
+                    + rootItem.pinnedCurrentPage * rootItem.pinnedVisibleRows;
+            }
             var rows = Math.ceil(count / columns);
             row = Math.min(row, rows - 1);
             col = Math.min(col, columns - 1);
@@ -90,7 +219,7 @@ FocusScope {
                                         : col,
                                     count - 1);
 
-            focus = true;
+            forceActiveFocus();
         }
     }
 
@@ -131,7 +260,7 @@ FocusScope {
                                        dragScrollTimer.direction = 0
                                    }
                                }
-                               if (!itemGrid.dropEnabled || gridView.animating || !kicker.dragSource) {
+                               if (!itemGrid.dropEnabled || !itemGrid.model || gridView.animating || !kicker.dragSource || !kicker.dragSource.GridView.view) {
                                    return;
                                }
 
@@ -141,8 +270,8 @@ FocusScope {
 
                                if (item) {
                                    if (kicker.dragSource.parent === gridView.contentItem) {
-                                       if (item !== kicker.dragSource) {
-                                           item.GridView.view.model.moveRow(dragSource.itemIndex, item.itemIndex);
+                                       if (item !== kicker.dragSource && "moveRow" in itemGrid.model) {
+                                           item.GridView.view.model.moveRow(kicker.dragSource.itemIndex, item.itemIndex);
                                        }
                                    } else if (kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model
                                               && !itemGrid.model.isFavorite(kicker.dragSource.favoriteId)) {
@@ -164,24 +293,24 @@ FocusScope {
                                    if (!hasPlaceholder) {
                                        gridView.currentIndex = (itemGrid.model.count - 1);
                                    }
-                               } else {
+                               } else if ("dropPlaceholderIndex" in itemGrid.model) {
                                    itemGrid.model.dropPlaceholderIndex = -1;
                                    gridView.currentIndex = -1;
                                }
                            }
 
-        
+
         onExited: {
             dragScrollTimer.stop()
             dragScrollTimer.direction = 0
-            if ("dropPlaceholderIndex" in itemGrid.model) {
+            if (itemGrid.model && "dropPlaceholderIndex" in itemGrid.model) {
                 itemGrid.model.dropPlaceholderIndex = -1;
                 gridView.currentIndex = -1;
             }
         }
 
         onDropped: {
-            if (kicker.dragSource && kicker.dragSource.parent !== gridView.contentItem && kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model) {
+            if (itemGrid.dropEnabled && itemGrid.model && kicker.dragSource && kicker.dragSource.parent !== gridView.contentItem && kicker.dragSource.GridView.view && kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model) {
                 itemGrid.model.addFavorite(kicker.dragSource.favoriteId, itemGrid.model.dropPlaceholderIndex);
                 gridView.currentIndex = -1;
             }
@@ -240,12 +369,36 @@ FocusScope {
             focus: true
 
             PlasmaComponents.ScrollBar.horizontal.policy: itemGrid.horizontalScrollBarPolicy
-            PlasmaComponents.ScrollBar.vertical.policy: itemGrid.verticalScrollBarPolicy
+            PlasmaComponents.ScrollBar.vertical: MenuScrollBar {
+                id: gridBar
+                parent: scrollArea
+                x: scrollArea.mirrored ? 0 : scrollArea.width - width
+                y: scrollArea.topPadding
+                height: scrollArea.availableHeight
+                policy: itemGrid.verticalScrollBarPolicy
+                edgeHovered: itemGrid.edgeHovered
+                leftPadding: itemGrid.categoryTiles ? 6 : 3
+                rightPadding: leftPadding
+                onPressedChanged: if (pressed) verticalSlide.stop()
+            }
+            // Avoid changing the number of columns as the scrollbar appears.
+            readonly property real reservedWidth: itemGrid.verticalScrollBarPolicy === PlasmaComponents.ScrollBar.AlwaysOff
+                ? 0 : gridBar.width
+            readonly property int tileGutter: Math.max(0, Math.floor(
+                (width - itemGrid.visibleCells * itemGrid.cellWidth) / 2))
+            leftPadding: itemGrid.categoryTiles ? tileGutter : mirrored ? reservedWidth : 0
+            rightPadding: itemGrid.categoryTiles ? tileGutter : mirrored ? 0 : reservedWidth
 
             GridView {
                 id: gridView
+                flow: itemGrid.horizontalRow ? GridView.FlowTopToBottom : GridView.FlowLeftToRight
+                // Allow the last, partially filled page of pinned icons to start at the top.
+                bottomMargin: itemGrid.homeTiles
+                    ? Math.max(0, rootItem.pinnedTotalPages * height - contentHeight) : 0
+                snapMode: itemGrid.horizontalRow ? GridView.SnapToRow : GridView.NoSnap
+                clip: itemGrid.horizontalRow
 
-                width:  itemGrid.width                
+                width: itemGrid.categoryTiles ? scrollArea.availableWidth : itemGrid.width
                 height: itemGrid.height
 
                 signal itemContainsMouseChanged(bool containsMouse)
@@ -295,33 +448,57 @@ FocusScope {
                 boundsBehavior: Flickable.StopAtBounds
 
                 delegate: itemColumns == 1 ? aItemGridDelegate :  aItemGridDelegate2
-                highlight: Rectangle {
-                    color: Qt.rgba(Kirigami.Theme.highlightColor.r,
-                                   Kirigami.Theme.highlightColor.g,
-                                   Kirigami.Theme.highlightColor.b, 0.18)
-                    radius: 6
+                highlight: Item {
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: itemGrid.homeTiles || itemGrid.horizontalRow || itemGrid.categoryTiles ? 4 : 0
+                        anchors.rightMargin: anchors.leftMargin
+                        anchors.bottomMargin: itemGrid.homeTiles ? 8 : 0
+                        radius: itemGrid.homeTiles ? 8 : 6
+                        color: itemGrid.homeTiles || itemGrid.horizontalRow || itemGrid.categoryTiles
+                            ? (itemGrid.pointerSelection ? root.appHover : root.appFocus)
+                            : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g,
+                                      Kirigami.Theme.highlightColor.b, 0.18)
+                        border.width: (itemGrid.homeTiles || itemGrid.horizontalRow || itemGrid.categoryTiles) && !itemGrid.pointerSelection ? 2 : 0
+                        border.color: itemGrid.homeTiles || itemGrid.horizontalRow || itemGrid.categoryTiles ? root.focusRing : "transparent"
+                    }
+                }
+                Keys.onPressed: event => {
+                    itemGrid.pointerSelection = false;
+                    event.accepted = false;
                 }
 
                 highlightFollowsCurrentItem: true
-                highlightMoveDuration: 0
+                highlightMoveDuration: itemGrid.horizontalRow && !itemGrid.pointerSelection
+                    ? Math.min(120, Kirigami.Units.shortDuration) : 0
 
                 onCurrentIndexChanged: {
                     if (currentIndex !== -1) {
-                        hoverArea.hoverEnabled = false
+                        hoverArea.hoverEnabled = itemGrid.horizontalRow || itemGrid.categoryTiles
                         focus = true;
                     }
                 }
 
+                onDraggingChanged: if (dragging) verticalSlide.stop()
                 onCountChanged: {
+                    verticalSlide.stop();
                     animationDuration = 0;
                     resetAnimationDurationTimer.start();
                 }
 
                 onModelChanged: {
+                    verticalSlide.stop();
                     currentIndex = -1;
                 }
 
                 Keys.onLeftPressed: event => {
+                                        if (itemGrid.horizontalRow && count) {
+                                            if (rowSlide.running) rowSlide.complete();
+                                            itemGrid.pointerSelection = false;
+                                            currentIndex = currentIndex < 0 ? itemGrid.firstCell : Math.max(0, currentIndex - 1);
+                                            event.accepted = true;
+                                            return;
+                                        }
                                         if (itemGrid.currentCol() !== 0) {
                                             event.accepted = true;
                                             moveCurrentIndexLeft();
@@ -331,7 +508,14 @@ FocusScope {
                                     }
 
                 Keys.onRightPressed: event => {
-                                        var columns = Math.floor(width / cellWidth);
+                                        if (itemGrid.horizontalRow && count) {
+                                            if (rowSlide.running) rowSlide.complete();
+                                            itemGrid.pointerSelection = false;
+                                            currentIndex = currentIndex < 0 ? itemGrid.firstCell : Math.min(count - 1, currentIndex + 1);
+                                            event.accepted = true;
+                                            return;
+                                        }
+                                        var columns = itemGrid.visibleCells;
                                         if (itemGrid.currentCol() !== columns - 1 && currentIndex !== count -1) {
                                             event.accepted = true;
                                             moveCurrentIndexRight();
@@ -357,7 +541,7 @@ FocusScope {
                         keyNavDown()
                         event.accepted = true
                     } else if (currentRow() < lastRow()) {
-                        var columns = Math.floor(width / cellWidth)
+                        var columns = itemGrid.visibleCells
                         var newIndex = currentIndex + columns
                         currentIndex = Math.min(newIndex, count - 1)
                         positionViewAtIndex(currentIndex, GridView.Contain)
@@ -386,10 +570,18 @@ FocusScope {
 
         MouseArea {
             id: hoverArea
+            onExited: {
+                if ((itemGrid.horizontalRow || itemGrid.categoryTiles) && !pressed && itemGrid.pointerSelection && !actionMenu.opened) {
+                    gridView.currentIndex = -1;
+                    lastX = lastY = -1;
+                }
+            }
             cursorShape: gridView.currentIndex !== -1 ? Qt.PointingHandCursor : Qt.ArrowCursor
-    
+
             //anchors.fill: parent
-            width:  itemGrid.width - Kirigami.Units.gridUnit
+            width: itemGrid.categoryTiles ? itemGrid.width - scrollArea.reservedWidth
+                : itemGrid.width - (itemGrid.homeTiles || itemGrid.horizontalRow ? 0 : Kirigami.Units.gridUnit)
+            onWheel: event => itemGrid.scrollVerticalWheel(event)
             height: itemGrid.height
 
             property int pressX: -1
@@ -397,6 +589,14 @@ FocusScope {
             property int lastX: -1
             property int lastY: -1
             property Item pressedItem: null
+            property bool alignAfterPress: false
+
+            onPressedChanged: {
+                if (!pressed && alignAfterPress) {
+                    alignAfterPress = false;
+                    if (itemGrid.horizontalRow) itemGrid.slideToCell(itemGrid.firstCell, 85);
+                }
+            }
 
             acceptedButtons: Qt.LeftButton | Qt.RightButton
 
@@ -414,6 +614,7 @@ FocusScope {
                 lastX = x;
                 lastY = y;
 
+                itemGrid.pointerSelection = true;
                 var cPos = mapToItem(gridView.contentItem, x, y);
                 var item = gridView.itemAt(cPos.x, cPos.y);
 
@@ -432,6 +633,12 @@ FocusScope {
             onPressed: mouse => {
                            mouse.accepted = true;
 
+                           // A click belongs to the icon under the pointer at press time.
+                           verticalSlide.stop();
+                           if (rowSlide.running) {
+                               rowSlide.stop();
+                               alignAfterPress = true;
+                           }
                            updatePositionProperties(mouse.x, mouse.y);
 
                            pressX = mouse.x;
@@ -478,16 +685,18 @@ FocusScope {
 
                             if (!dragHelper.dragging) {
                                 if (pressedItem) {
+                                    // Launching can close the popup and clear pressedItem.
+                                    var activatedIndex = pressedItem.itemIndex;
                                     if (pressedItem.favoriteId && pressedItem.favoriteId !== "" &&
                                         typeof rootItem !== "undefined") {
                                         rootItem.recordLaunch(pressedItem.favoriteId);
                                     }
                                     if ("trigger" in gridView.model) {
-                                        gridView.model.trigger(pressedItem.itemIndex, "", null);
+                                        gridView.model.trigger(activatedIndex, "", null);
                                         root.toggle();
                                     }
 
-                                    itemGrid.itemActivated(pressedItem.itemIndex, "", null);
+                                    itemGrid.itemActivated(activatedIndex, "", null);
                                 } else if (mouse.button === Qt.LeftButton) {
                                     root.toggle();
                                 }
@@ -498,6 +707,7 @@ FocusScope {
                         }
 
             onPositionChanged: mouse => {
+                                   if (rowSlide.running || verticalSlide.running) return;
                                    var item = pressedItem? pressedItem : updatePositionProperties(mouse.x, mouse.y);
 
                                    if (gridView.currentIndex !== -1) {

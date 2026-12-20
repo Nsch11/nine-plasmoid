@@ -3,20 +3,26 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "hello@eisteed.com",
-                "Name": "Eisteed"
+                "Name": "Nsch11",
+                "Task": "NINE maintainer"
+            },
+            {
+                "Name": "Eisteed",
+                "Task": "Original Menu 11 Next author"
             }
         ],
-        "BugReportUrl": "https://github.com/Eisteed/menu-11-next/issues",
         "Category": "Application Launchers",
-        "Description": "Configurable grid of application icons",
+        "Website": "https://github.com/Nsch11/nine-plasmoid",
+        "BugReportUrl": "https://github.com/Nsch11/nine-plasmoid/issues",
+        "Description": "Application menu with pinned apps, recent activity and a category grid for KDE Plasma",
         "EnabledByDefault": true,
-        "Icon": "start-here-kde",
-        "Id": "menu.11.next",
+        "Icon": "/images/nine.svg",
+        "Id": "io.github.nsch11.nine",
         "License": "GPL-2.0+",
-        "Name": "Menu 11 Next",
-        "Version": "1.3",
-        "Website": "https://github.com/Eisteed/menu-11-next"
+        "Name": "NINE",
+        "Version": "0.1.0",
+        "Description[ru]": "Меню приложений для KDE Plasma с закреплёнными и недавними программами и сеткой категорий",
+        "Description[de]": "Anwendungsmenü für KDE Plasma mit Favoriten, zuletzt verwendeten Anwendungen und einem Kategorienraster"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-Provides": [

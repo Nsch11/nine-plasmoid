@@ -1,80 +1,77 @@
-# Menu 11 Next
+<h1 align="center">
+  <img src="contents/images/nine.svg" width="80" height="80" alt=""><br>
+  NINE
+</h1>
+<p align="center">
+  <strong>An application menu for KDE Plasma 6</strong><br>
+  Keep pinned and recent apps together, or open straight into a grid you can filter by category.
+</p>
+<p align="center">
+  <a href="https://github.com/Nsch11/nine-plasmoid/releases/download/v0.1.0-beta.1/nine-0.1.0.plasmoid"><strong>Download 0.1.0 Beta</strong></a> ·
+  <a href="#install">Install</a> ·
+  <a href="README.ru.md">Русский</a> ·
+  <a href="https://github.com/Nsch11/nine-plasmoid/issues">Report a bug</a>
+</p>
 
-## Windows 11 menu launcher for KDE Plasma 6.5
-Based on [menu 11 plasma6,](https://github.com/adhec/OnzeMenuKDE), with some tweaks & modifications to make it fully working with the most recent kde plasma.
-Small design tweaks (moure rounded search bar, no blue underline, light gray background hover app select / buttons)
+<p align="center">
+  <a href="docs/screenshots/home-en.png"><img src="docs/screenshots/home-en.png" width="49%" alt="Pinned and recent applications in the dark theme"></a>
+  <a href="docs/screenshots/grid-en.png"><img src="docs/screenshots/grid-en.png" width="49%" alt="All apps in the light theme, with a category strip below the grid"></a>
+</p>
 
+**Plasma 6 · Qt 6.10 or later · English, Russian and German**<br>
+NINE uses Plasma’s private Kicker module, Plasma5Support and Qt’s FolderListModel. Developed on Plasma 6.6.7 and Qt 6.10.2.
 
-## Features
-- Search bar: auto-selects first result, supports `/` command mode, `/calc` math evaluation
-- Customizable layout: List, Grid, and Category view modes
-- Extensive sorting: A-Z, Z-A, Newest, Oldest, and Type
-- Organize apps: Folder support for All Apps page with drag-and-drop
-- Shortcuts:
-  - Ctrl + 1-9 to launch pinned apps
-  - Alt + 1-9 to launch search results
-  - Home / End navigation for grids
-  - Tab cycle for keyboard navigation
-- Workflow-aware: Adaptive suggestions based on time and frequency
-- Contextual Actions: Quick launch bar with common system utilities
-- Pinned/Favorite applications
-- Recent documents & files support
-- Shutdown / Restart / Sleep / Lock / Logout options
+## Find and organize apps
 
-## Fixed
-- Alphabetical slider navigation in All Apps
-- Search result overlap and scrolling issues
-- Correct height calculation for multi-column grids
-- Focus ring and tab-cycle navigation
-- Plugin-based search provider stability
-- Folder management UI and drag-and-drop interactions
-- Corrected role mapping for Qt6 compatibility
+- **Five layouts.** Choose a list, a grid, categories, horizontal rows or a grid with a category strip. Press <kbd>Esc</kbd> to leave a category and return to the same spot in the grid.
+- **From recents to the panel.** Drag a recent app onto a Plasma task manager that accepts launchers.
+- **Pins and folders.** Group shortcuts, sort them alphabetically and switch back to your manual order.
+- **Keyboard search.** Start typing anywhere in the menu, filter results and navigate with the arrow keys. Try `/calc 6*7`.
+- **Personal settings.** Adjust icon sizes, labels, the greeting and session buttons. Choose which page appears first.
 
-## Installation
+<details>
+<summary><strong>See horizontal category rows</strong></summary>
 
-### Requirements
-- KDE Plasma 6.5+
-- `cmake`, `extra-cmake-modules`, `kpackagetool6`
+Scroll over a row to move sideways. Move to the right edge to scroll through categories. Scrolling stops at each end.
 
-### Method 1: Install via KDE Store (Recommended)
-Search for **Menu 11 Next** in *System Settings → Get New Widgets*.
+<p align="center"><a href="docs/screenshots/rows-en.png"><img src="docs/screenshots/rows-en.png" width="560" alt="Separate horizontal rows for Graphics, Internet, Multimedia and Office"></a></p>
 
-## Method 2: install via source
-0. Download Github project - Code - download zip
-1. Right click Select Add Widgets... from desktop menu.
-2. Select Get New Widgets -> Install widget from local file
-3. Search for the downloaded zip
+</details>
 
-OR from CLI
+The screenshots show NINE’s QML views rendered with demo data, Breeze colors and [Papirus icons](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme). Your desktop theme controls the final appearance.
 
-```bash
-# Clone the repository
-git clone https://github.com/Eisteed/menu-11-next.git
-cd menu-11-next
+## Install
 
-# Install the widget
-kpackagetool6 --install . --type Plasma/Applet
+1. Download **[nine-0.1.0.plasmoid](https://github.com/Nsch11/nine-plasmoid/releases/download/v0.1.0-beta.1/nine-0.1.0.plasmoid)** from the [beta release](https://github.com/Nsch11/nine-plasmoid/releases/tag/v0.1.0-beta.1).
+2. In Plasma, open **Add Widgets → Get New Widgets → Install Widget From Local File** and select the downloaded package.
+3. Search for **NINE** and add it to your panel. Keep your current launcher while trying the beta.
+
+NINE has its own widget ID. It leaves the previous launcher’s settings in place. Plasma manages favorites and recent activity, so some entries can appear in both menus.
+
+<details>
+<summary>Terminal installation, upgrade and removal</summary>
+
+Run the command you need from the directory containing the package.
+
+```sh
+# Install
+kpackagetool6 --type Plasma/Applet --install ./nine-0.1.0.plasmoid
+# Upgrade an older NINE release
+kpackagetool6 --type Plasma/Applet --upgrade ./nine-0.1.0.plasmoid
+# Remove NINE after taking it off the panel
+kpackagetool6 --type Plasma/Applet --remove io.github.nsch11.nine
 ```
 
-### Method 3: Install via plasmapkg2 (older systems)
-```bash
-plasmapkg2 --install . --type Plasma/Applet
-```
+</details>
 
-### After Installing
-1. Right-click your taskbar → *Add Widgets*
-2. Search for **Menu 11 Next**
-3. Drag it onto your panel
+## Privacy and optional features
 
-### Uninstall
+Launch counts stay in local settings. Search uses KDE runners. Weather and the `>` command runner are off by default. If you enable weather, NINE sends the selected coordinates to [Open-Meteo](https://open-meteo.com/) using `/usr/bin/curl`. Coordinates can appear in process arguments. NINE does not poll the upstream project for updates.
 
-```bash
-kpackagetool6 --type Plasma/Applet --remove menu.11.next
-```
+## Build and contribute
 
----
+Run `python3 scripts/build.py` with Python 3.9+ and GNU gettext (`msgfmt`). The script creates the installer, matching source archive and SHA-256 checksums in `dist/` without starting Plasma.
 
-## Screenshot
-![Screenshot 1](https://github.com/user-attachments/assets/d23167b0-cc04-4cad-bf1d-3a11bca9a0c7)
-![Screenshot 2](https://github.com/user-attachments/assets/5d9d59bd-969a-4671-beb2-72a4c40870e0)
-![Screenshot 2](https://github.com/user-attachments/assets/77176635-8cac-42a6-b913-f40e715b48be)
+[Report an issue](https://github.com/Nsch11/nine-plasmoid/issues) with your Plasma and Qt versions, display scale, layout and steps to reproduce it. Please remove private details from screenshots.
+
+**NINE Is Not Eleven** is an independent fork of [Menu 11 Next](https://github.com/Eisteed/menu-11-next) by Eisteed. [Credits and changes](SOURCES.md) · [GPL-2.0-or-later](LICENSE)

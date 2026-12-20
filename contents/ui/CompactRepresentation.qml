@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /***************************************************************************
  *   Copyright (C) 2013-2014 by Eike Hein <hein@kde.org>                   *
  *                                                                         *
@@ -34,8 +35,6 @@ Item {
                                      || plasmoid.location == PlasmaCore.Types.BottomEdge
                                      || plasmoid.location == PlasmaCore.Types.LeftEdge)
     readonly property bool vertical: (plasmoid.formFactor == PlasmaCore.Types.Vertical)
-    readonly property bool useCustomButtonImage: (Plasmoid.configuration.useCustomButtonImage
-                                                  && Plasmoid.configuration.customButtonImage.length != 0)
     property QtObject dashWindow: null
 
     Plasmoid.status: dashWindow && dashWindow.visible ? PlasmaCore.Types.RequiresAttentionStatus : PlasmaCore.Types.PassiveStatus
@@ -43,7 +42,7 @@ Item {
         id: buttonIcon
 
         anchors.fill: parent
-        source: useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
+        source: Plasmoid.icon
         active: mouseArea.containsMouse
         smooth: true
     }
@@ -57,14 +56,14 @@ Item {
         hoverEnabled: true
 
         onClicked: {
-            dashWindow.visible = !dashWindow.visible;
+            if (dashWindow) dashWindow.visible = !dashWindow.visible;
         }
     }
 
     Component.onCompleted: {
         dashWindow = Qt.createQmlObject("MenuRepresentation {}", root);
         plasmoid.activated.connect(function() {
-            dashWindow.visible = !dashWindow.visible;
+            if (dashWindow) dashWindow.visible = !dashWindow.visible;
         });
     }
 }

@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /***************************************************************************
  *   Copyright (C) 2014 by Eike Hein <hein@kde.org>                        *
  *                                                                         *
@@ -26,5 +27,10 @@ ConfigModel {
          name: i18n("General")
          icon: "kde"
          source: "ConfigGeneral.qml"
+    }
+    ConfigCategory {
+        name: i18n("Personalization")
+        icon: "preferences-desktop-theme"
+        source: "ConfigLayout.qml"
     }
 }

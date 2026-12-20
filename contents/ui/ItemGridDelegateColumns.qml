@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /*
     SPDX-FileCopyrightText: 2015 Eike Hein <hein@kde.org>
 
@@ -6,6 +7,7 @@
 
 import QtQuick
 
+import org.kde.plasma.plasmoid
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami 2.20 as Kirigami
@@ -40,7 +42,7 @@ Item {
     property int itemColumns
     property bool labels2lines: false
     Accessible.role: Accessible.MenuItem
-    Accessible.name: model.display
+    Accessible.name: newBadge.visible ? model.display + ", " + i18n("New application") : model.display
 
     function openActionMenu(x, y) {
         if (isFolderItem) {
@@ -100,13 +102,33 @@ Item {
         }
     }
 
+    // KDE owns the new-application marker. No persistent inventory or polling.
+    Rectangle {
+        id: newBadge
+        anchors.horizontalCenter: icon.right
+        anchors.verticalCenter: icon.top
+        anchors.horizontalCenterOffset: -2
+        anchors.verticalCenterOffset: 4
+        width: 9
+        height: 9
+        radius: 5
+        z: 2
+        visible: Plasmoid.configuration.highlightNewApps && model.isNewlyInstalled === true
+        color: Kirigami.Theme.highlightColor
+        border.width: 1
+        border.color: Kirigami.Theme.backgroundColor
+    }
+
     Kirigami.Icon {
         id: icon
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
-        anchors.leftMargin: Kirigami.Units.largeSpacing + indentOffset
+        anchors.leftMargin: 8 + indentOffset
 
-        width: isIndented ? iconSize * 0.85 : iconSize
+        readonly property real listSize: Math.min(item.height - Kirigami.Units.largeSpacing,
+                                                  item.iconSize + Kirigami.Units.largeSpacing)
+        roundToIconSize: false
+        width: isIndented ? listSize * 0.85 : listSize
         height: width
 
         animated: false
@@ -118,9 +140,9 @@ Item {
     Column {
         id: textBlock
         anchors.left: icon.right
-        anchors.leftMargin: Kirigami.Units.largeSpacing
+        anchors.leftMargin: 12
         anchors.right: parent.right
-        anchors.rightMargin: Kirigami.Units.largeSpacing
+        anchors.rightMargin: item.favoriteId !== "" || item.isFolderItem ? 48 : 12
         anchors.verticalCenter: icon.verticalCenter
         spacing: Kirigami.Units.smallSpacing / 2
 
@@ -129,25 +151,26 @@ Item {
             visible: item.showLabel
             width: parent.width
             horizontalAlignment: Text.AlignLeft
-            maximumLineCount: item.labels2lines ? 2 : 1
-            elide: item.labels2lines ? Text.ElideNone : Text.ElideRight
+            maximumLineCount: item.labels2lines && item.height >= 2 * implicitLineHeight + (desc.visible ? desc.implicitHeight + textBlock.spacing : 0) ? 2 : 1
+            readonly property int implicitLineHeight: Math.ceil(metrics.height)
+            FontMetrics { id: metrics; font: label.font }
+            wrapMode: maximumLineCount > 1 ? Text.Wrap : Text.NoWrap
+            elide: Text.ElideRight
             color: isIndented ? root.colorWithAlpha(Kirigami.Theme.textColor, 0.85) : Kirigami.Theme.textColor
-            font.pointSize: isIndented
-                            ? Kirigami.Theme.defaultFont.pointSize * 0.9
-                            : Kirigami.Theme.defaultFont.pointSize
+            font.pixelSize: isIndented ? 12 : 13
             text: ("name" in model ? model.name : model.display)
             textFormat: Text.PlainText
         }
 
         PlasmaComponents3.Label {
             id: desc
-            visible: text.length > 0
+            visible: text.length > 0 && (Plasmoid.configuration.showDescriptions || itemGrid.itemColumns === 3)
             width: parent.width
             horizontalAlignment: Text.AlignLeft
             maximumLineCount: 1
             elide: Text.ElideRight
-            color: colorWithAlpha(Kirigami.Theme.textColor, 0.4)
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize - 1
+            color: root.colorWithAlpha(Kirigami.Theme.textColor, 0.68)
+            font.pixelSize: 12
             text: ("description" in model ? model.description : "")
             textFormat: Text.PlainText
         }
@@ -156,10 +179,10 @@ Item {
     PlasmaCore.ToolTipArea {
         id: toolTip
 
-        property string text: model.display
+        property string text: (desc.truncated || (!desc.visible && desc.text.length)) ? model.display + "\n" + desc.text : model.display
 
         anchors.fill: parent
-        active: root.visible && label.truncated
+        active: root.visible && (label.truncated || desc.truncated || (!desc.visible && desc.text.length > 0))
         mainItem: toolTipDelegate
 
         onContainsMouseChanged: item.GridView.view.itemContainsMouseChanged(containsMouse)
@@ -214,8 +237,8 @@ Item {
         z: 2
 
         sourceComponent: PlasmaComponents3.ToolButton {
-            property var favModel: item.GridView.view ? item.GridView.view.model.favoritesModel : null
-            property bool isFav: favModel !== null && favoriteId !== "" && favModel.isFavorite(favoriteId)
+            property var favModel: item.GridView.view && item.GridView.view.model ? item.GridView.view.model.favoritesModel : null
+            property bool isFav: !!favModel && favoriteId !== "" && favModel.isFavorite(favoriteId)
 
             icon.name: isFav ? "bookmark-remove" : "bookmark-new"
             icon.width: Kirigami.Units.iconSizes.small

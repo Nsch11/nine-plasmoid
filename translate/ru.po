@@ -1,183 +1,659 @@
-# Translation of dittomenu in pl
-# Copyright (C) 2022
-# This file is distributed under the same license as the dittomenu package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR..
-#
-#, fuzzy
+# NINE — Russian translation.
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 msgid ""
 msgstr ""
-"Project-Id-Version: dittomenu\n"
-"Report-Msgid-Bugs-To: https://store.kde.org/p/1312669/\n"
-"POT-Creation-Date: 2023-05-01 16:59-0300\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: Edward Karate <edward.karate@ya.ru>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
+"Project-Id-Version: NINE\n"
+"PO-Revision-Date: 2026-12-20 00:00+0000\n"
+"Last-Translator: NINE contributors\n"
+"Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ../metadata.desktop
-msgid "Ditto Menu"
-msgstr "Ditto Menu"
+msgid "%1 afternoon picks"
+msgstr "%1: дневные приложения"
 
-#: ../metadata.desktop
-msgid "A configurable launcher menu"
-msgstr "Настраиваемое меню приложений"
+msgid "%1 app"
+msgid_plural "%1 apps"
+msgstr[0] "%1 приложение"
+msgstr[1] "%1 приложения"
+msgstr[2] "%1 приложений"
 
-#: ../contents/code/tools.js
-msgid "Remove from Favorites"
-msgstr "Убрать из избранного"
+msgid "%1 evening picks"
+msgstr "%1: вечерние приложения"
 
-#: ../contents/code/tools.js
-msgid "Add to Favorites"
-msgstr "Добавить в избранное"
+msgid "%1 morning picks"
+msgstr "%1: утренние приложения"
 
-#: ../contents/code/tools.js
-msgid "On All Activities"
-msgstr "По всем видам деятельности"
+msgid "%1 night session"
+msgstr "%1: ночные приложения"
 
-#: ../contents/code/tools.js
-msgid "On The Current Activity"
-msgstr "О текущей деятельности"
-
-#: ../contents/code/tools.js
-msgid "Show In Favorites"
-msgstr "Показать в Избранном"
-
-#: ../contents/config/config.qml
-msgid "General"
-msgstr "Общие"
-
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Icon:"
-msgstr "Значок"
-
-#: ../contents/ui/ConfigGeneral.qml
 msgctxt "@item:inmenu Open icon chooser dialog"
 msgid "Choose..."
 msgstr "Выбрать..."
 
-#: ../contents/ui/ConfigGeneral.qml
+msgctxt "@item:inmenu Open icon chooser dialog"
+msgid "Choose…"
+msgstr "Выбрать…"
+
 msgctxt "@item:inmenu Reset icon to default"
 msgid "Clear Icon"
 msgstr "Очистить значок"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Show favorites first"
-msgstr "Сначала показать избранное"
+msgid "A configurable launcher menu"
+msgstr "Настраиваемое меню приложений"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Menu position"
-msgstr "Положение меню"
+msgid "A → Z"
+msgstr "А → Я"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Default"
-msgstr "По умолчанию"
+msgid "About"
+msgstr "О меню"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Center"
-msgstr "Центр"
+msgid "Actions"
+msgstr "Действия"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Center bottom"
-msgstr "Снизу по центру"
+msgid "Activity order:"
+msgstr "Приложения на главной:"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Show labels in two lines"
-msgstr "Отображать метки в две строки"
+msgid "Add apps to folder"
+msgstr "Добавить приложения в папку"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Number of columns"
-msgstr "Количество колонок"
+msgid "Add apps — %1"
+msgstr "Добавить приложения — %1"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Number of rows"
-msgstr "Количество строк"
+msgid "Add to Favorites"
+msgstr "Добавить в избранное"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Unhide all hidden applications"
-msgstr "Показать все скрытые приложения"
+msgid "Afternoon session"
+msgstr "Дневные приложения"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Unhidden!"
-msgstr "Показаны!"
+msgid "All"
+msgstr "Все"
 
-#: ../contents/ui/main.qml
-msgid "Edit Applications..."
-msgstr "Редактировать меню..."
+msgid "All Apps"
+msgstr "Все приложения"
 
-#: ../contents/ui/MenuRepresentation.qml
-msgid "System Preferences"
-msgstr "Параметры системы"
-
-#: ../contents/ui/MenuRepresentation.qml
-msgid "User Home"
-msgstr "Домашняя папка"
-
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Lock Screen"
-msgstr "Заблокировать"
-
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Leave ..."
-msgstr "Выход ..."
-
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Hi, "
-msgstr "Привет, "
-
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Type here to search ..."
-msgstr "Введите текст для поиска..."
-
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Favorites"
-msgstr "Избранное"
-
-#: ../contents/ui/MenuRepresentation.qml
 msgid "All apps"
 msgstr "Все приложения"
 
-#~ msgctxt "@action"
-#~ msgid "Lock Screen"
-#~ msgstr "Заблокировать"
+msgid "Alt+1–9 to launch"
+msgstr "Alt+1–9 — запустить"
 
-#~ msgid "Behavior"
-#~ msgstr "Поведение"
+msgid "Apps"
+msgstr "Приложения"
 
-#~ msgid "Show applications as:"
-#~ msgstr "Показывать приложения в виде:"
+msgid "Apps icon size:"
+msgstr "Размер значков приложений:"
 
-#~ msgid "Name only"
-#~ msgstr "Только имя"
+msgid "Avatar size:"
+msgstr "Размер фото:"
 
-#~ msgid "Description only"
-#~ msgstr "Только описание"
+msgid "Bangkok"
+msgstr "Бангкок"
 
-#~ msgid "Name (Description)"
-#~ msgstr "Имя (Описание)"
+msgid "Berlin"
+msgstr "Берлин"
 
-#~ msgid "Description (Name)"
-#~ msgstr "Описание (Имя)"
+msgid "Bottom bar"
+msgstr "Нижняя панель"
 
-#~ msgid "Menu position:"
-#~ msgstr "Позиция меню"
+msgid "By type"
+msgstr "По типу"
 
-#~ msgid "Search"
-#~ msgstr "Поиск"
+msgid "Cairo"
+msgstr "Каир"
 
-#~ msgid "Expand search to bookmarks, files and emails"
-#~ msgstr "Расширить поиск по закладкам, файлам и почте"
+msgid "Calculator"
+msgstr "Калькулятор"
 
-#~ msgid "Show user icon"
-#~ msgstr "Показать иконку пользователя"
+msgid "Cancel"
+msgstr "Отмена"
 
-#~ msgid "Grid"
-#~ msgstr "Сетка"
+msgid "Category"
+msgstr "Категории"
 
-#~ msgid "Number of columns in grid"
-#~ msgstr "Количество колонок в сетке"
+msgid "Category rows"
+msgstr "Категории в один ряд"
 
-#~ msgid "Number of rows in grid"
-#~ msgstr "Количество строк в сетке"
+msgid "Grid with categories"
+msgstr "Сетка с категориями"
+
+msgid "Center"
+msgstr "По центру"
+
+msgid "Center bottom"
+msgstr "Снизу по центру"
+
+msgid "Choose apps from Pinned:"
+msgstr "Выберите закреплённые приложения:"
+
+msgid "Clear"
+msgstr "Ясно"
+
+msgid "Create"
+msgstr "Создать"
+
+msgid "Custom"
+msgstr "Другое"
+
+msgid "Custom latitude:"
+msgstr "Широта:"
+
+msgid "Custom longitude:"
+msgstr "Долгота:"
+
+msgid "Default"
+msgstr "По умолчанию"
+
+msgid "Default sort order:"
+msgstr "Порядок сортировки:"
+
+msgid "Default view mode:"
+msgstr "Вид по умолчанию:"
+
+msgid "Delete folder"
+msgstr "Удалить папку"
+
+msgid "Ditto Menu"
+msgstr "Ditto Menu"
+
+msgid "Docs icon size:"
+msgstr "Размер значков документов:"
+
+msgid "Drag apps from the list onto this folder to add them."
+msgstr "Перетащите приложения из списка в эту папку."
+
+msgid "Drag apps here to add them"
+msgstr "Перетащите сюда приложения"
+
+msgid "Drizzle"
+msgstr "Морось"
+
+msgid "Dubai"
+msgstr "Дубай"
+
+msgid "Edit Applications..."
+msgstr "Редактировать меню..."
+
+msgid "Edit Applications…"
+msgstr "Редактировать приложения…"
+
+msgid "Enable shell command runner ( > cmd )"
+msgstr "Запускать команды оболочки ( > команда )"
+
+msgid "Enter or click to copy result"
+msgstr "Нажмите Enter или щёлкните, чтобы скопировать результат"
+
+msgid "Evening apps"
+msgstr "Вечерние приложения"
+
+msgid "Favorites"
+msgstr "Избранное"
+
+msgid "Files"
+msgstr "Файлы"
+
+msgid "Filter…"
+msgstr "Фильтр…"
+
+msgid "Fog"
+msgstr "Туман"
+
+msgid "Folder name"
+msgstr "Имя папки"
+
+msgid "Footer power buttons"
+msgstr "Кнопки питания внизу"
+
+msgid "Frequently used"
+msgstr "Часто используемые"
+
+msgid "Frequently used apps"
+msgstr "Часто используемые приложения"
+
+msgid "Friday"
+msgstr "Пятница"
+
+msgid "General"
+msgstr "Общие"
+
+msgid "Good afternoon"
+msgstr "Добрый день"
+
+msgid "Good evening"
+msgstr "Добрый вечер"
+
+msgid "Good morning"
+msgstr "Доброе утро"
+
+msgid "Good morning apps"
+msgstr "Утренние приложения"
+
+msgid "Good night"
+msgstr "Доброй ночи"
+
+msgid "Grid"
+msgstr "Сетка"
+
+msgid "Group session actions under one button"
+msgstr "Объединить кнопки питания и выхода"
+
+msgid "Hi, "
+msgstr "Привет, "
+
+msgid "Home folder"
+msgstr "Домашняя папка"
+
+msgid "Home page"
+msgstr "Главная"
+
+msgid "Home page:"
+msgstr "Главная страница:"
+
+msgid "Hong Kong"
+msgstr "Гонконг"
+
+msgid "Huge"
+msgstr "Огромный"
+
+msgid "Icon:"
+msgstr "Значок:"
+
+msgid "Invalid weather data"
+msgstr "Некорректные данные о погоде"
+
+msgid "Istanbul"
+msgstr "Стамбул"
+
+msgid "Johannesburg"
+msgstr "Йоханнесбург"
+
+msgid "Large"
+msgstr "Большой"
+
+msgid "Late night"
+msgstr "Ночные приложения"
+
+msgid "Leave ..."
+msgstr "Выход ..."
+
+msgid "List"
+msgstr "Список"
+
+msgid "Loading weather…"
+msgstr "Загружаем прогноз…"
+
+msgid "Lock Screen"
+msgstr "Заблокировать экран"
+
+msgid "Lock the screen"
+msgstr "Заблокировать экран"
+
+msgid "Log out"
+msgstr "Выйти из системы"
+
+msgid "Logout"
+msgstr "Выйти"
+
+msgid "London"
+msgstr "Лондон"
+
+msgid "Los Angeles"
+msgstr "Лос-Анджелес"
+
+msgid "Manual (drag to reorder)"
+msgstr "Вручную, перетаскиванием"
+
+msgid "Mark new applications"
+msgstr "Отмечать новые приложения точкой"
+
+msgid "Medium"
+msgstr "Средний"
+
+msgid "Menu position"
+msgstr "Положение меню"
+
+msgid "Mexico City"
+msgstr "Мехико"
+
+msgid "Midday picks"
+msgstr "Дневные приложения"
+
+msgid "Monday"
+msgstr "Понедельник"
+
+msgid "Moscow"
+msgstr "Москва"
+
+msgid "Most recent"
+msgstr "Недавние"
+
+msgid "Most used"
+msgstr "Часто используемые"
+
+msgid "Mumbai"
+msgstr "Мумбаи"
+
+msgid "New Folder"
+msgstr "Новая папка"
+
+msgid "New York"
+msgstr "Нью-Йорк"
+
+msgid "New application"
+msgstr "Новое приложение"
+
+msgid "New folder"
+msgstr "Новая папка"
+
+msgid "Newest"
+msgstr "Сначала новые"
+
+msgid "Newest by shortcut modification date"
+msgstr "Сначала новые (по дате изменения ярлыка)"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "No %1 results for \"%2\""
+msgstr "Нет результатов в разделе «%1» по запросу «%2»"
+
+msgid "No results for \"%1\""
+msgstr "По запросу «%1» ничего не найдено"
+
+msgid "Number of columns"
+msgstr "Число столбцов"
+
+msgid "Number of rows"
+msgstr "Максимум рядов"
+
+msgid "Oldest"
+msgstr "Сначала старые"
+
+msgid "Oldest by shortcut modification date"
+msgstr "Сначала старые (по дате изменения ярлыка)"
+
+msgid "On All Activities"
+msgstr "По всем видам деятельности"
+
+msgid "On The Current Activity"
+msgstr "О текущей деятельности"
+
+msgid "On the Current Activity"
+msgstr "В текущей комнате"
+
+msgid "Open Files"
+msgstr "Открыть файлы"
+
+msgid "Open System Settings"
+msgstr "Открыть параметры системы"
+
+msgid "Open Terminal"
+msgstr "Открыть терминал"
+
+msgid "Open a terminal"
+msgstr "Открыть терминал"
+
+msgid "Open file manager"
+msgstr "Открыть файловый менеджер"
+
+msgid "Open on:"
+msgstr "При открытии:"
+
+msgid "Overcast"
+msgstr "Пасмурно"
+
+msgid "Pages"
+msgstr "Страницы"
+
+msgid "Paris"
+msgstr "Париж"
+
+msgid "Partly cloudy"
+msgstr "Переменная облачность"
+
+msgid "Personalization"
+msgstr "Персонализация"
+
+msgid "Pin to Start"
+msgstr "Закрепить в меню"
+
+msgid "Pinned"
+msgstr "Закреплённые"
+
+msgid "Pinned icons:"
+msgstr "Значки закреплённых:"
+
+msgid "Pinned order:"
+msgstr "Порядок закреплённых:"
+
+msgid "Press Enter to run: %1"
+msgstr "Нажмите Enter, чтобы запустить: %1"
+
+msgid "Previous"
+msgstr "Назад"
+
+msgid "Profile"
+msgstr "Профиль"
+
+msgid "Rain"
+msgstr "Дождь"
+
+msgid "Rain showers"
+msgstr "Ливень"
+
+msgid "Recent Documents:"
+msgstr "Недавние документы:"
+
+msgid "Recent applications"
+msgstr "Недавние приложения"
+
+msgid "Recent documents"
+msgstr "Недавние документы"
+
+msgid "Remove from Favorites"
+msgstr "Убрать из избранного"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Rename Folder"
+msgstr "Переименовать папку"
+
+msgid "Rename folder"
+msgstr "Переименовать папку"
+
+msgid "Restart"
+msgstr "Перезагрузка"
+
+msgid "Restart the computer"
+msgstr "Перезагрузить компьютер"
+
+msgid "Same as apps"
+msgstr "Как у остальных приложений"
+
+msgid "Saturday"
+msgstr "Суббота"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Screenshot"
+msgstr "Снимок экрана"
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "Search apps and files"
+msgstr "Поиск приложений и файлов"
+
+msgid "Session actions"
+msgstr "Выход и питание"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Shell commands are disabled"
+msgstr "Выполнение команд отключено"
+
+msgid "Show All apps page"
+msgstr "Показывать страницу «Все приложения»"
+
+msgid "Show In Favorites"
+msgstr "Показать в Избранном"
+
+msgid "Show Quick Actions bar (Screenshot, Lock, Terminal…)"
+msgstr "Показывать быстрые действия (снимок экрана, блокировка, терминал…)"
+
+msgid "Show Recent Documents section"
+msgstr "Показывать недавние документы"
+
+msgid "Show avatar"
+msgstr "Показывать фото профиля"
+
+msgid "Show descriptions in app lists"
+msgstr "Показывать описания в списках приложений"
+
+msgid "Show favorites first"
+msgstr "Сначала показать избранное"
+
+msgid "Show greeting and name"
+msgstr "Показывать приветствие и имя"
+
+msgid "Show in Favorites"
+msgstr "Показывать в избранном"
+
+msgid "Show labels in two lines"
+msgstr "Подписи в две строки"
+
+msgid "Show more"
+msgstr "Показать ещё"
+
+msgid "Show pinned apps and folders"
+msgstr "Показывать закреплённые приложения и папки"
+
+msgid "Show recently opened apps"
+msgstr "Показывать недавно запущенные приложения"
+
+msgid "Show weather widget (requires weather service)"
+msgstr "Показывать погоду (нужна служба погоды)"
+
+msgid "Show:"
+msgstr "Показывать:"
+
+msgid "Shut down the computer"
+msgstr "Выключить компьютер"
+
+msgid "Shutdown"
+msgstr "Выключение"
+
+msgid "Singapore"
+msgstr "Сингапур"
+
+msgid "Sleep"
+msgstr "Сон"
+
+msgid "Sleep / Suspend"
+msgstr "Спящий режим"
+
+msgid "Small"
+msgstr "Маленький"
+
+msgid "Snow"
+msgstr "Снег"
+
+msgid "Snow showers"
+msgstr "Снежные заряды"
+
+msgid "Sunday"
+msgstr "Воскресенье"
+
+msgid "Suspend to RAM"
+msgstr "Перейти в спящий режим"
+
+msgid "Sydney"
+msgstr "Сидней"
+
+msgid "System Preferences"
+msgstr "Параметры системы"
+
+msgid "System Settings"
+msgstr "Параметры системы"
+
+msgid "São Paulo"
+msgstr "Сан-Паулу"
+
+msgid "Take a screenshot"
+msgstr "Сделать снимок экрана"
+
+msgid "Thunderstorm"
+msgstr "Гроза"
+
+msgid "Thursday"
+msgstr "Четверг"
+
+msgid "Tokyo"
+msgstr "Токио"
+
+msgid "Toronto"
+msgstr "Торонто"
+
+msgid "Tuesday"
+msgstr "Вторник"
+
+msgid "Type a command  ·  ↓ navigate  ·  /calc expr  ·  Enter run"
+msgstr "Введите команду · ↓ выбор · /calc выражение · Enter запуск"
+
+msgid "Type a shell command after '>'"
+msgstr "Введите команду после «>»"
+
+msgid "Type here to search ..."
+msgstr "Введите текст для поиска…"
+
+msgid "Unhidden!"
+msgstr "Приложения снова видны"
+
+msgid "Unhide all hidden applications"
+msgstr "Показать все скрытые приложения"
+
+msgid "Unknown"
+msgstr "Нет данных"
+
+msgid "Unpin all apps in folder"
+msgstr "Открепить все приложения в папке"
+
+msgid "Unpin from Start"
+msgstr "Открепить из меню"
+
+msgid "User Home"
+msgstr "Домашняя папка"
+
+msgid "Weather by coordinates (Open-Meteo)"
+msgstr "Погода по координатам (Open-Meteo)"
+
+msgid "Weather location:"
+msgstr "Местоположение для погоды:"
+
+msgid "Weather request timed out"
+msgstr "Прогноз не получен вовремя"
+
+msgid "Weather unavailable"
+msgstr "Прогноз недоступен"
+
+msgid "Wednesday"
+msgstr "Среда"
+
+msgid "Your morning session"
+msgstr "Ваши утренние приложения"
+
+msgid "Your top picks"
+msgstr "Часто используемые"
+
+msgid "Z → A"
+msgstr "Я → А"
+
+msgid "Недавние приложения"
+msgstr "Недавние приложения"

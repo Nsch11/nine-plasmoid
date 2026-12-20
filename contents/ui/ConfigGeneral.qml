@@ -1,3 +1,4 @@
+// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
 /***************************************************************************
  *   Copyright (C) 2014 by Eike Hein <hein@kde.org>                        *
  *                                                                         *
@@ -38,7 +39,6 @@ import org.kde.kirigami 2.20 as Kirigami
 import org.kde.ksvg 1.0 as KSvg
 import org.kde.plasma.plasmoid 2.0
 import org.kde.kcmutils as KCM
-import "code/UpdateChecker.js" as UpdateChecker
 
 
 
@@ -68,8 +68,23 @@ KCM.SimpleKCM {
     property alias cfg_showShutdownButton: showShutdownCb.checked
     property alias cfg_showWeather: showWeatherCb.checked
     property alias cfg_weatherLocation: weatherLocationCombo.currentIndex
-    property alias cfg_weatherLatitude: weatherLatitudeField.value
-    property alias cfg_weatherLongitude: weatherLongitudeField.value
+    property real cfg_weatherLatitude: 48.8566
+    property real cfg_weatherLongitude: 2.3522
+
+    // SpinBox stores integers. Keep the saved coordinates as doubles.
+    component CoordinateField: SpinBox {
+        id: field
+        readonly property int factor: 10000
+        editable: true
+        validator: DoubleValidator {
+            bottom: field.from / field.factor
+            top: field.to / field.factor
+            decimals: 4
+            notation: DoubleValidator.StandardNotation
+        }
+        textFromValue: (value, locale) => (value / factor).toLocaleString(locale, "f", 4)
+        valueFromText: (text, locale) => Math.round(Number.fromLocaleString(locale, text) * factor)
+    }
 
     Kirigami.FormLayout {
         anchors.left: parent.left
@@ -126,7 +141,8 @@ KCM.SimpleKCM {
                 id: iconDialog
 
                 function setCustomButtonImage(image) {
-                    configGeneral.cfg_customButtonImage = image || configGeneral.cfg_icon || "start-here-kde-symbolic"
+                    if (!image) return;
+                    configGeneral.cfg_customButtonImage = image;
                     configGeneral.cfg_useCustomButtonImage = true;
                 }
 
@@ -145,7 +161,8 @@ KCM.SimpleKCM {
                     anchors.centerIn: parent
                     width: Kirigami.Units.iconSizes.large
                     height: width
-                    source: configGeneral.cfg_useCustomButtonImage ? configGeneral.cfg_customButtonImage : configGeneral.cfg_icon
+                    source: (configGeneral.cfg_useCustomButtonImage && configGeneral.cfg_customButtonImage)
+                            || configGeneral.cfg_icon || Qt.resolvedUrl("../images/nine.svg")
                 }
             }
 
@@ -166,8 +183,9 @@ KCM.SimpleKCM {
                     text: i18nc("@item:inmenu Reset icon to default", "Clear Icon")
                     icon.name: "edit-clear"
                     onClicked: {
-                        configGeneral.cfg_icon = "start-here-kde-symbolic"
+                        configGeneral.cfg_icon = ""
                         configGeneral.cfg_useCustomButtonImage = false
+                        configGeneral.cfg_customButtonImage = ""
                     }
                 }
             }
@@ -242,14 +260,18 @@ KCM.SimpleKCM {
             id: allAppsViewMode
             Kirigami.FormData.label: i18n("Default view mode:")
             Layout.fillWidth: true
-            model: [i18n("List"), i18n("Grid"), i18n("Category")]
+            model: [i18n("List"), i18n("Grid"), i18n("Category"),
+                    i18n("Category rows"), i18n("Grid with categories")]
         }
 
         ComboBox {
             id: allAppsSortMode
             Kirigami.FormData.label: i18n("Default sort order:")
             Layout.fillWidth: true
-            model: [i18n("A → Z"), i18n("Z → A"), i18n("Newest"), i18n("Oldest"), i18n("By type")]
+            model: [i18n("A → Z"), i18n("Z → A"),
+                    i18n("Newest by shortcut modification date"),
+                    i18n("Oldest by shortcut modification date"),
+                    i18n("By type")]
         }
 
         Item {
@@ -275,7 +297,8 @@ KCM.SimpleKCM {
 
         CheckBox {
             id: showWeatherCb
-            text: i18n("Show weather widget (requires weather service)")
+            text: i18n("Weather by coordinates (Open-Meteo)")
+            Layout.fillWidth: true
         }
 
         ComboBox {
@@ -304,7 +327,7 @@ KCM.SimpleKCM {
                 i18n("Istanbul"),
                 i18n("Custom")
             ]
-            onCurrentIndexChanged: {
+            onActivated: {
                 var locations = [
                     {lat: 48.8566, lon: 2.3522},      // Paris
                     {lat: 51.5074, lon: -0.1278},     // London
@@ -327,32 +350,30 @@ KCM.SimpleKCM {
                     {lat: 41.0082, lon: 28.9784},     // Istanbul
                     {lat: 0, lon: 0}                   // Custom (placeholder)
                 ];
-                if (currentIndex < locations.length && currentIndex !== locations.length - 1) {
-                    weatherLatitudeField.value = locations[currentIndex].lat;
-                    weatherLongitudeField.value = locations[currentIndex].lon;
+                if (currentIndex >= 0 && currentIndex < locations.length - 1) {
                     configGeneral.cfg_weatherLatitude = locations[currentIndex].lat;
                     configGeneral.cfg_weatherLongitude = locations[currentIndex].lon;
                 }
             }
         }
 
-        SpinBox {
+        CoordinateField {
             id: weatherLatitudeField
             Kirigami.FormData.label: i18n("Custom latitude:")
-            from: -90
-            to: 90
-            value: 48
-            editable: true
+            from: -90 * factor
+            to: 90 * factor
+            value: Math.round(configGeneral.cfg_weatherLatitude * factor)
+            onValueModified: configGeneral.cfg_weatherLatitude = value / factor
             visible: weatherLocationCombo.currentIndex === weatherLocationCombo.model.length - 1
         }
 
-        SpinBox {
+        CoordinateField {
             id: weatherLongitudeField
             Kirigami.FormData.label: i18n("Custom longitude:")
-            from: -180
-            to: 180
-            value: 2
-            editable: true
+            from: -180 * factor
+            to: 180 * factor
+            value: Math.round(configGeneral.cfg_weatherLongitude * factor)
+            onValueModified: configGeneral.cfg_weatherLongitude = value / factor
             visible: weatherLocationCombo.currentIndex === weatherLocationCombo.model.length - 1
         }
 
@@ -397,40 +418,10 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("About")
         }
 
-        RowLayout {
+        Label {
+            text: "NINE 0.1.0 · NINE Is Not Eleven"
+            wrapMode: Text.Wrap
             Layout.fillWidth: true
-
-            Text {
-                text: i18n("Version: 1.3")
-                Layout.fillWidth: true
-            }
-
-            Button {
-                id: checkUpdatesBtn
-                text: checkUpdatesBtn.checking ? i18n("Checking...") : i18n("Check for Updates")
-                property bool checking: false
-
-                onClicked: {
-                    checkUpdatesBtn.checking = true;
-                    UpdateChecker.checkForUpdates("1.3", function(result) {
-                        checkUpdatesBtn.checking = false;
-
-                        var status = UpdateChecker.formatUpdateStatus(result, "1.3");
-                        showUpdateDialog(status.title, status.subtitle, result.releaseUrl);
-                    });
-                }
-            }
         }
-
-    }
-
-    function showUpdateDialog(title, subtitle, url) {
-        // Create and show a message dialog
-        var message = title + "\n" + subtitle;
-        if (url) {
-            message += "\n\n" + i18n("Click OK to open release page");
-            var result = Qt.openUrlExternally(url);
-        }
-        console.log(message);
     }
 }

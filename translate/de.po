@@ -1,140 +1,624 @@
-# Translation of dittomenu in LANGUAGE
-# Copyright (C) 2023
-# This file is distributed under the same license as the dittomenu package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-#
-#, fuzzy
+# NINE — German translation. Based on work by MineTech13, PR 25.
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 msgid ""
 msgstr ""
-"Project-Id-Version: dittomenu\n"
-"Report-Msgid-Bugs-To: https://store.kde.org/p/1312669/\n"
-"POT-Creation-Date: 2023-05-01 16:59-0300\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"Project-Id-Version: NINE\n"
+"PO-Revision-Date: 2026-12-20 00:00+0000\n"
+"Last-Translator: NINE contributors\n"
+"Language-Team: German\n"
+"Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ../metadata.desktop
-msgid "Ditto Menu"
-msgstr ""
+msgid "%1 afternoon picks"
+msgstr "%1-Nachmittagsauswahl"
 
-#: ../metadata.desktop
-msgid "A configurable launcher menu"
-msgstr "Startmenü Einstellungen"
+msgid "%1 app"
+msgid_plural "%1 apps"
+msgstr[0] "%1 App"
+msgstr[1] "%1 Apps"
 
-#: ../contents/code/tools.js
-msgid "Remove from Favorites"
-msgstr "Von Favoriten entfernt"
+msgid "%1 evening picks"
+msgstr "%1-Abendauswahl"
 
-#: ../contents/code/tools.js
-msgid "Add to Favorites"
-msgstr "In Favoriten hinzufügen"
+msgid "%1 morning picks"
+msgstr "%1-Morgenauswahl"
 
-#: ../contents/code/tools.js
-msgid "On All Activities"
-msgstr "Aktivitäten"
+msgid "%1 night session"
+msgstr "%1-Nachtsitzung"
 
-#: ../contents/code/tools.js
-msgid "On The Current Activity"
-msgstr "Aktuelle Aktivität"
-
-#: ../contents/code/tools.js
-msgid "Show In Favorites"
-msgstr "In Favoriten anzeigen"
-
-#: ../contents/config/config.qml
-msgid "General"
-msgstr "Allgemein"
-
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Icon:"
-msgstr "Symbol:"
-
-#: ../contents/ui/ConfigGeneral.qml
 msgctxt "@item:inmenu Open icon chooser dialog"
-msgid "Choose..."
-msgstr "Wählen..."
+msgid "Choose…"
+msgstr "Auswählen …"
 
-#: ../contents/ui/ConfigGeneral.qml
 msgctxt "@item:inmenu Reset icon to default"
 msgid "Clear Icon"
-msgstr "Symbol löschen"
+msgstr "Symbol zurücksetzen"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Show favorites first"
-msgstr "Favoriten zuerst anzeigen"
+msgid "A → Z"
+msgstr "A → Z"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Menu position"
-msgstr "Menü Position"
+msgid "About"
+msgstr "Über"
 
-#: ../contents/ui/ConfigGeneral.qml
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Activity order:"
+msgstr "Aktivitätsreihenfolge:"
+
+msgid "Add apps to folder"
+msgstr "Apps zum Ordner hinzufügen"
+
+msgid "Add apps — %1"
+msgstr "Apps hinzufügen – %1"
+
+msgid "Add to Favorites"
+msgstr "Zu Favoriten hinzufügen"
+
+msgid "Afternoon session"
+msgstr "Nachmittags"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "All Apps"
+msgstr "Alle Apps"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "Alt+1–9 to launch"
+msgstr "Alt+1–9 zum Starten"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "Apps icon size:"
+msgstr "Symbolgröße Apps:"
+
+msgid "Avatar size:"
+msgstr "Profilbildgröße:"
+
+msgid "Bangkok"
+msgstr "Bangkok"
+
+msgid "Berlin"
+msgstr "Berlin"
+
+msgid "Bottom bar"
+msgstr "Untere Leiste"
+
+msgid "By type"
+msgstr "Nach Typ"
+
+msgid "Cairo"
+msgstr "Kairo"
+
+msgid "Calculator"
+msgstr "Rechner"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Category"
+msgstr "Kategorie"
+
+msgid "Category rows"
+msgstr "Kategoriezeilen"
+
+msgid "Grid with categories"
+msgstr "Raster mit Kategorien"
+
+msgid "Center"
+msgstr "Mittig"
+
+msgid "Center bottom"
+msgstr "Unten mittig"
+
+msgid "Choose apps from Pinned:"
+msgstr "Apps aus „Angeheftet“ wählen:"
+
+msgid "Clear"
+msgstr "Klar"
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "Custom latitude:"
+msgstr "Eigener Breitengrad:"
+
+msgid "Custom longitude:"
+msgstr "Eigener Längengrad:"
+
 msgid "Default"
 msgstr "Standard"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Center"
-msgstr "mittig"
+msgid "Default sort order:"
+msgstr "Standard-Sortierung:"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Center bottom"
-msgstr "unten"
+msgid "Default view mode:"
+msgstr "Standard-Ansicht:"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Show labels in two lines"
-msgstr "Beschriftungen in zwei Zeilen anzeigen"
+msgid "Delete folder"
+msgstr "Ordner löschen"
 
-#: ../contents/ui/ConfigGeneral.qml
+msgid "Docs icon size:"
+msgstr "Symbolgröße Dokumente:"
+
+msgid "Drag apps from the list onto this folder to add them."
+msgstr "Apps aus der Liste auf diesen Ordner ziehen, um sie hinzuzufügen."
+
+msgid "Drag apps here to add them"
+msgstr "Apps hierher ziehen, um sie hinzuzufügen"
+
+msgid "Drizzle"
+msgstr "Nieselregen"
+
+msgid "Dubai"
+msgstr "Dubai"
+
+msgid "Edit Applications…"
+msgstr "Anwendungen bearbeiten …"
+
+msgid "Enable shell command runner ( > cmd )"
+msgstr "Shell-Befehle ausführen aktivieren ( > Befehl )"
+
+msgid "Enter or click to copy result"
+msgstr "Enter oder Klick kopiert das Ergebnis"
+
+msgid "Evening apps"
+msgstr "Abend-Apps"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "Filter…"
+msgstr "Filtern …"
+
+msgid "Fog"
+msgstr "Nebel"
+
+msgid "Folder name"
+msgstr "Ordnername"
+
+msgid "Footer power buttons"
+msgstr "Energie-Schaltflächen in der Fußleiste"
+
+msgid "Frequently used"
+msgstr "Häufig verwendet"
+
+msgid "Frequently used apps"
+msgstr "Häufig verwendete Anwendungen"
+
+msgid "Friday"
+msgstr "Freitag"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Good afternoon"
+msgstr "Guten Tag"
+
+msgid "Good evening"
+msgstr "Guten Abend"
+
+msgid "Good morning"
+msgstr "Guten Morgen"
+
+msgid "Good morning apps"
+msgstr "Apps für den Vormittag"
+
+msgid "Good night"
+msgstr "Gute Nacht"
+
+msgid "Grid"
+msgstr "Raster"
+
+msgid "Group session actions under one button"
+msgstr "Sitzungsaktionen gruppieren"
+
+msgid "Home folder"
+msgstr "Persönlicher Ordner"
+
+msgid "Home page"
+msgstr "Startseite"
+
+msgid "Home page:"
+msgstr "Startseite:"
+
+msgid "Hong Kong"
+msgstr "Hongkong"
+
+msgid "Huge"
+msgstr "Riesig"
+
+msgid "Icon:"
+msgstr "Symbol:"
+
+msgid "Invalid weather data"
+msgstr "Ungültige Wetterdaten"
+
+msgid "Istanbul"
+msgstr "Istanbul"
+
+msgid "Johannesburg"
+msgstr "Johannesburg"
+
+msgid "Large"
+msgstr "Groß"
+
+msgid "Late night"
+msgstr "Spät nachts"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Loading weather…"
+msgstr "Wetter wird geladen…"
+
+msgid "Lock Screen"
+msgstr "Bildschirm sperren"
+
+msgid "Lock the screen"
+msgstr "Den Bildschirm sperren"
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid "Logout"
+msgstr "Abmelden"
+
+msgid "London"
+msgstr "London"
+
+msgid "Los Angeles"
+msgstr "Los Angeles"
+
+msgid "Manual (drag to reorder)"
+msgstr "Manuell durch Verschieben"
+
+msgid "Mark new applications"
+msgstr "Neue Anwendungen markieren"
+
+msgid "Medium"
+msgstr "Mittel"
+
+msgid "Menu position"
+msgstr "Menüposition"
+
+msgid "Mexico City"
+msgstr "Mexiko-Stadt"
+
+msgid "Midday picks"
+msgstr "Mittagsauswahl"
+
+msgid "Monday"
+msgstr "Montag"
+
+msgid "Moscow"
+msgstr "Moskau"
+
+msgid "Most recent"
+msgstr "Zuletzt verwendet"
+
+msgid "Most used"
+msgstr "Häufig verwendet"
+
+msgid "Mumbai"
+msgstr "Mumbai"
+
+msgid "New Folder"
+msgstr "Neuer Ordner"
+
+msgid "New York"
+msgstr "New York"
+
+msgid "New application"
+msgstr "Neue Anwendung"
+
+msgid "New folder"
+msgstr "Neuer Ordner"
+
+msgid "Newest"
+msgstr "Neueste"
+
+msgid "Newest by shortcut modification date"
+msgstr "Neueste Verknüpfungen zuerst"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "No %1 results for \"%2\""
+msgstr "Keine Ergebnisse (%1) für „%2“"
+
+msgid "No results for \"%1\""
+msgstr "Keine Ergebnisse für „%1“"
+
 msgid "Number of columns"
-msgstr "Spaltenanzahl"
+msgstr "Anzahl der Spalten"
 
-#: ../contents/ui/ConfigGeneral.qml
 msgid "Number of rows"
-msgstr "Zeilenanzahl"
+msgstr "Anzahl der Zeilen"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Unhide all hidden applications"
-msgstr "ausgeblendeten Anwendungen einblenden"
+msgid "Oldest"
+msgstr "Älteste"
 
-#: ../contents/ui/ConfigGeneral.qml
-msgid "Unhidden!"
-msgstr "unversteckt"
+msgid "Oldest by shortcut modification date"
+msgstr "Älteste Verknüpfungen zuerst"
 
-#: ../contents/ui/main.qml
-msgid "Edit Applications..."
-msgstr "Anwendungen bearbeiten..."
+msgid "On All Activities"
+msgstr "Auf allen Aktivitäten"
 
-#: ../contents/ui/MenuRepresentation.qml
+msgid "On the Current Activity"
+msgstr "In der aktuellen Aktivität"
+
+msgid "Open Files"
+msgstr "Dateien öffnen"
+
+msgid "Open System Settings"
+msgstr "Systemeinstellungen öffnen"
+
+msgid "Open Terminal"
+msgstr "Terminal öffnen"
+
+msgid "Open a terminal"
+msgstr "Ein Terminal öffnen"
+
+msgid "Open file manager"
+msgstr "Dateiverwaltung öffnen"
+
+msgid "Open on:"
+msgstr "Startseite:"
+
+msgid "Overcast"
+msgstr "Bedeckt"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Paris"
+msgstr "Paris"
+
+msgid "Partly cloudy"
+msgstr "Teilweise bewölkt"
+
+msgid "Personalization"
+msgstr "Personalisierung"
+
+msgid "Pin to Start"
+msgstr "An „Start“ anheften"
+
+msgid "Pinned"
+msgstr "Angeheftet"
+
+msgid "Pinned icons:"
+msgstr "Angeheftete Symbole:"
+
+msgid "Pinned order:"
+msgstr "Sortierung der Favoriten:"
+
+msgid "Press Enter to run: %1"
+msgstr "Enter drücken zum Ausführen: %1"
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Rain"
+msgstr "Regen"
+
+msgid "Rain showers"
+msgstr "Regenschauer"
+
+msgid "Recent Documents:"
+msgstr "Zuletzt verwendete Dokumente:"
+
+msgid "Recent applications"
+msgstr "Zuletzt verwendete Anwendungen"
+
+msgid "Recent documents"
+msgstr "Zuletzt verwendete Dokumente"
+
+msgid "Remove from Favorites"
+msgstr "Aus Favoriten entfernen"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Rename Folder"
+msgstr "Ordner umbenennen"
+
+msgid "Rename folder"
+msgstr "Ordner umbenennen"
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Restart the computer"
+msgstr "Den Computer neu starten"
+
+msgid "Same as apps"
+msgstr "Wie die übrigen Apps"
+
+msgid "Saturday"
+msgstr "Samstag"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Screenshot"
+msgstr "Bildschirmfoto"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Search apps and files"
+msgstr "Apps und Dateien suchen"
+
+msgid "Session actions"
+msgstr "Sitzungsaktionen"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Shell commands are disabled"
+msgstr "Shell-Befehle sind deaktiviert"
+
+msgid "Show All apps page"
+msgstr "Seite „Alle Anwendungen“ anzeigen"
+
+msgid "Show Quick Actions bar (Screenshot, Lock, Terminal…)"
+msgstr "Schnellaktionsleiste anzeigen (Bildschirmfoto, Sperren, Terminal …)"
+
+msgid "Show Recent Documents section"
+msgstr "Bereich „Zuletzt verwendete Dokumente“ anzeigen"
+
+msgid "Show avatar"
+msgstr "Profilbild anzeigen"
+
+msgid "Show descriptions in app lists"
+msgstr "Beschreibungen in App-Listen anzeigen"
+
+msgid "Show greeting and name"
+msgstr "Begrüßung und Namen anzeigen"
+
+msgid "Show in Favorites"
+msgstr "In Favoriten anzeigen"
+
+msgid "Show labels in two lines"
+msgstr "Beschriftungen zweizeilig anzeigen"
+
+msgid "Show more"
+msgstr "Mehr anzeigen"
+
+msgid "Show pinned apps and folders"
+msgstr "Angeheftete Apps und Ordner anzeigen"
+
+msgid "Show recently opened apps"
+msgstr "Zuletzt geöffnete Apps anzeigen"
+
+msgid "Show weather widget (requires weather service)"
+msgstr "Wetter-Widget anzeigen (benötigt Wetterdienst)"
+
+msgid "Show:"
+msgstr "Anzeigen:"
+
+msgid "Shut down the computer"
+msgstr "Den Computer herunterfahren"
+
+msgid "Shutdown"
+msgstr "Herunterfahren"
+
+msgid "Singapore"
+msgstr "Singapur"
+
+msgid "Sleep"
+msgstr "Standby"
+
+msgid "Sleep / Suspend"
+msgstr "Standby / Ruhezustand"
+
+msgid "Small"
+msgstr "Klein"
+
+msgid "Snow"
+msgstr "Schnee"
+
+msgid "Snow showers"
+msgstr "Schneeschauer"
+
+msgid "Sunday"
+msgstr "Sonntag"
+
+msgid "Suspend to RAM"
+msgstr "Standby (Suspend to RAM)"
+
+msgid "Sydney"
+msgstr "Sydney"
+
 msgid "System Preferences"
 msgstr "Systemeinstellungen"
 
-#: ../contents/ui/MenuRepresentation.qml
+msgid "System Settings"
+msgstr "Systemeinstellungen"
+
+msgid "São Paulo"
+msgstr "São Paulo"
+
+msgid "Take a screenshot"
+msgstr "Ein Bildschirmfoto aufnehmen"
+
+msgid "Thunderstorm"
+msgstr "Gewitter"
+
+msgid "Thursday"
+msgstr "Donnerstag"
+
+msgid "Tokyo"
+msgstr "Tokio"
+
+msgid "Toronto"
+msgstr "Toronto"
+
+msgid "Tuesday"
+msgstr "Dienstag"
+
+msgid "Type a command  ·  ↓ navigate  ·  /calc expr  ·  Enter run"
+msgstr "Befehl eingeben  ·  ↓ navigieren  ·  /calc Ausdruck  ·  Enter ausführen"
+
+msgid "Type a shell command after '>'"
+msgstr "Shell-Befehl nach „>“ eingeben"
+
+msgid "Type here to search ..."
+msgstr "Zum Suchen hier tippen …"
+
+msgid "Unhidden!"
+msgstr "Wieder eingeblendet!"
+
+msgid "Unhide all hidden applications"
+msgstr "Alle ausgeblendeten Anwendungen wieder einblenden"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Unpin all apps in folder"
+msgstr "Alle Apps im Ordner loslösen"
+
+msgid "Unpin from Start"
+msgstr "Von „Start“ loslösen"
+
 msgid "User Home"
 msgstr "Persönlicher Ordner"
 
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Lock Screen"
-msgstr "Sperrbildschirm"
+msgid "Weather by coordinates (Open-Meteo)"
+msgstr "Wetter nach Koordinaten (Open-Meteo)"
 
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Leave ..."
-msgstr "Verlassen ..."
+msgid "Weather location:"
+msgstr "Wetter-Standort:"
 
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Hi, "
-msgstr "Hallo,"
+msgid "Weather request timed out"
+msgstr "Zeitüberschreitung der Wetterabfrage"
 
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Type here to search ..."
-msgstr "Hier tippen, um zu suchen ..."
+msgid "Weather unavailable"
+msgstr "Wetter nicht verfügbar"
 
-#: ../contents/ui/MenuRepresentation.qml
-msgid "Favorites"
-msgstr "Favoriten"
+msgid "Wednesday"
+msgstr "Mittwoch"
 
-#: ../contents/ui/MenuRepresentation.qml
-msgid "All apps"
-msgstr "Alle Programme"
+msgid "Your morning session"
+msgstr "Deine Morgenroutine"
+
+msgid "Your top picks"
+msgstr "Deine Top-Auswahl"
+
+msgid "Z → A"
+msgstr "Z → A"
