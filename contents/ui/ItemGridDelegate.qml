@@ -1,4 +1,4 @@
-// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
+// NINE contributors modified this file on 2026-12-21. See SOURCES.md.
 /*
     SPDX-FileCopyrightText: 2015 Eike Hein <hein@kde.org>
 
@@ -6,6 +6,7 @@
 */
 
 import QtQuick
+import QtQml.Models
 
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components 3.0 as PlasmaComponents3
@@ -30,7 +31,7 @@ Item {
     property int iconSize
     property bool showLabel: true
 
-    property int itemIndex: model.index
+    readonly property int itemIndex: DelegateModel.itemsIndex
     property string favoriteId: model.favoriteId !== undefined ? model.favoriteId : ""
     property url url: model.url !== undefined ? model.url : ""
     property variant icon: model.decoration !== undefined ? model.decoration : ""
@@ -56,13 +57,13 @@ Item {
             return;
         }
         var actionList = (model.actionList !== undefined) ? model.actionList : [];
-        Tools.fillActionMenu(i18n, actionMenu, actionList, GridView.view.model.favoritesModel, model.favoriteId);
+        Tools.fillActionMenu(i18n, actionMenu, actionList, itemGrid.model.favoritesModel, model.favoriteId);
         actionMenu.visualParent = item;
         actionMenu.open(x, y);
     }
 
     function actionTriggered(actionId, actionArgument) {
-        var close = (Tools.triggerAction(GridView.view.model, model.index, actionId, actionArgument) === true);
+        var close = (Tools.triggerAction(itemGrid.model, model.index, actionId, actionArgument) === true);
 
         if (close) {
             root.toggle();
@@ -284,22 +285,12 @@ Item {
     }
 
     Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Menu && hasActionList) {
-                            event.accepted = true;
-                            openActionMenu(item);
-                        } else if ((event.key === Qt.Key_Enter || event.key === Qt.Key_Return)) {
-                            event.accepted = true;
-
-                            if (favoriteId !== "" && typeof rootItem !== "undefined") {
-                                rootItem.recordLaunch(favoriteId);
-                            }
-
-                            if ("trigger" in GridView.view.model) {
-                                GridView.view.model.trigger(index, "", null);
-                                root.toggle();
-                            }
-
-                            itemGrid.itemActivated(index, "", null);
-                        }
-                    }
+        if (event.key === Qt.Key_Menu && hasActionList) {
+            event.accepted = true;
+            openActionMenu(item);
+        } else if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
+            event.accepted = true;
+            itemGrid.activateItem(item);
+        }
+    }
 }

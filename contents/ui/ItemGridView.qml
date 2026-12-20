@@ -1,4 +1,4 @@
-// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
+// NINE contributors modified this file on 2026-12-21. See SOURCES.md.
 /*
     SPDX-FileCopyrightText: 2015 Eike Hein <hein@kde.org>
 
@@ -33,6 +33,22 @@ FocusScope {
     property bool horizontalRow: false
     property bool categoryTiles: false
     property bool edgeHovered: false
+
+    // Snapshot both indices before launching. The popup may close and release
+    // the delegate during trigger(). Only the view uses the sorted cell number.
+    function activateItem(item) {
+        const cell = item.itemIndex;
+        const row = item.m.index;
+        if (cell < 0 || row < 0) return;
+        if (item.favoriteId && typeof rootItem !== "undefined") {
+            rootItem.recordLaunch(item.favoriteId);
+        }
+        if (itemGrid.model && "trigger" in itemGrid.model) {
+            itemGrid.model.trigger(row, "", null);
+            root.toggle();
+        }
+        itemGrid.itemActivated(cell, "", null);
+    }
 
     // A wheel step is one row. Trackpads retain their own pixel movement.
     function scrollVerticalWheel(event, fromEdge = false) {
@@ -155,7 +171,9 @@ FocusScope {
     property alias currentItem: gridView.currentItem
     property alias contentItem: gridView.contentItem
     property alias count: gridView.count
-    property alias model: gridView.model
+    property alias model: displayModel.sourceModel
+    property alias sortMode: displayModel.sortMode
+    property alias dates: displayModel.dates
 
     property alias cellWidth: gridView.cellWidth
     property alias cellHeight: gridView.cellHeight
@@ -271,7 +289,7 @@ FocusScope {
                                if (item) {
                                    if (kicker.dragSource.parent === gridView.contentItem) {
                                        if (item !== kicker.dragSource && "moveRow" in itemGrid.model) {
-                                           item.GridView.view.model.moveRow(kicker.dragSource.itemIndex, item.itemIndex);
+                                           itemGrid.model.moveRow(kicker.dragSource.itemIndex, item.itemIndex);
                                        }
                                    } else if (kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model
                                               && !itemGrid.model.isFavorite(kicker.dragSource.favoriteId)) {
@@ -447,7 +465,10 @@ FocusScope {
                 keyNavigationWraps: false
                 boundsBehavior: Flickable.StopAtBounds
 
-                delegate: itemColumns == 1 ? aItemGridDelegate :  aItemGridDelegate2
+                model: AppSortModel {
+                    id: displayModel
+                    delegate: itemGrid.itemColumns === 1 ? aItemGridDelegate : aItemGridDelegate2
+                }
                 highlight: Item {
                     Rectangle {
                         anchors.fill: parent
@@ -602,12 +623,12 @@ FocusScope {
 
             hoverEnabled: true
 
-            function updatePositionProperties(x, y) {
+            function updatePositionProperties(x, y, force = false) {
                 // Prevent hover event synthesis in QQuickWindow interfering
                 // with keyboard navigation by ignoring repeated events with
                 // identical coordinates. As the work done here would be re-
                 // dundant in any case, these are safe to ignore.
-                if (lastX === x && lastY === y) {
+                if (!force && lastX === x && lastY === y) {
                     return;
                 }
 
@@ -639,7 +660,8 @@ FocusScope {
                                rowSlide.stop();
                                alignAfterPress = true;
                            }
-                           updatePositionProperties(mouse.x, mouse.y);
+                           // A sort or keyboard selection may have changed the cell under a stationary mouse.
+                           updatePositionProperties(mouse.x, mouse.y, true);
 
                            pressX = mouse.x;
                            pressY = mouse.y;
@@ -685,18 +707,7 @@ FocusScope {
 
                             if (!dragHelper.dragging) {
                                 if (pressedItem) {
-                                    // Launching can close the popup and clear pressedItem.
-                                    var activatedIndex = pressedItem.itemIndex;
-                                    if (pressedItem.favoriteId && pressedItem.favoriteId !== "" &&
-                                        typeof rootItem !== "undefined") {
-                                        rootItem.recordLaunch(pressedItem.favoriteId);
-                                    }
-                                    if ("trigger" in gridView.model) {
-                                        gridView.model.trigger(activatedIndex, "", null);
-                                        root.toggle();
-                                    }
-
-                                    itemGrid.itemActivated(activatedIndex, "", null);
+                                    itemGrid.activateItem(pressedItem);
                                 } else if (mouse.button === Qt.LeftButton) {
                                     root.toggle();
                                 }

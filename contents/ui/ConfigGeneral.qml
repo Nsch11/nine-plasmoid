@@ -1,4 +1,4 @@
-// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
+// NINE contributors modified this file on 2026-12-21. See SOURCES.md.
 /***************************************************************************
  *   Copyright (C) 2014 by Eike Hein <hein@kde.org>                        *
  *                                                                         *
@@ -419,7 +419,7 @@ KCM.SimpleKCM {
         }
 
         Label {
-            text: "NINE 0.1.0 · NINE Is Not Eleven"
+            text: "NINE 0.1.1 · NINE Is Not Eleven"
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }

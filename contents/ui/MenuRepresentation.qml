@@ -1,4 +1,4 @@
-// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
+// NINE contributors modified this file on 2026-12-21. See SOURCES.md.
 /***************************************************************************
  *   Copyright (C) 2014 by Weng Xuetian <wengxt@gmail.com>
  *   Copyright (C) 2013-2017 by Eike Hein <hein@kde.org>                   *
@@ -1970,6 +1970,8 @@ PlasmaCore.Dialog {
                         cellHeight: allAppsPage.tileHeight
                         iconSize: root.stripIconSize
                         model: categoryBar.selected ? categoryBar.selected.apps : null
+                        sortMode: allAppsCategoryGrid.sortMode
+                        dates: allAppsCategoryGrid.dates
                         onModelChanged: { currentIndex = -1; contentY = 0; }
                         onKeyNavUp: searchField.forceActiveFocus()
                         onKeyNavDown: searchField.forceActiveFocus()

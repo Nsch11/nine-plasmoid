@@ -2,6 +2,10 @@
 
 **NINE Is Not Eleven** is an independent fork, maintained by Nsch11. The original software and its contributors retain their copyright. See [LICENSE](LICENSE) for GPL-2.0-or-later terms. The source files retain their original notices.
 
+## Changes dated 2026-12-21
+
+Category sorting now uses Qt’s DelegateModel and keeps each visible cell linked to its original Kicker entry. A click checks the current cell even when the pointer has not moved. The source archive includes tests for sorting, layout changes and live model updates.
+
 ## Changes dated 2026-12-20
 
 NINE adds a distinct package ID, a category strip and grid, a revised home page, edge scrolling, keyboard and search improvements, drag support for recent apps, folder URL handling, personalisation options, opt-in weather and updated translations. The upstream update checker, legacy plugin build and unrelated compiled catalogues are omitted.

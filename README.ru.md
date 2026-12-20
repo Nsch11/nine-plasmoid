@@ -7,7 +7,7 @@
   Держите закреплённые и недавние приложения под рукой или сразу открывайте сетку с выбором категории.
 </p>
 <p align="center">
-  <a href="https://github.com/Nsch11/nine-plasmoid/releases/download/v0.1.0-beta.1/nine-0.1.0.plasmoid"><strong>Скачать бету 0.1.0</strong></a> ·
+  <a href="https://github.com/Nsch11/nine-plasmoid/releases"><strong>Бета-версии</strong></a> ·
   <a href="#установка">Установка</a> ·
   <a href="README.md">English</a> ·
   <a href="https://github.com/Nsch11/nine-plasmoid/issues">Сообщить об ошибке</a>
@@ -18,8 +18,8 @@
   <a href="docs/screenshots/grid-ru.png"><img src="docs/screenshots/grid-ru.png" width="49%" alt="Сетка всех приложений в светлой теме с категориями внизу"></a>
 </p>
 
-**Plasma 6 · Qt 6.10 и новее · Русский, английский и немецкий**<br>
-Меню использует внутренний модуль Kicker, Plasma5Support и FolderListModel. Среда разработки — Plasma 6.6.7 и Qt 6.10.2.
+**Plasma 6 · Русский, английский и немецкий**<br>
+Меню использует внутренний модуль Kicker, Plasma5Support и FolderListModel. В изолированной среде мы проверили меню на Plasma 6.3 с Qt 6.8.2 и Plasma 6.6 с Qt 6.10.2. Отдельные тесты сортировки прошли и на Qt 6.6.3.
 
 ## Возможности
 
@@ -42,7 +42,7 @@
 
 ## Установка
 
-1. Скачайте **[nine-0.1.0.plasmoid](https://github.com/Nsch11/nine-plasmoid/releases/download/v0.1.0-beta.1/nine-0.1.0.plasmoid)** со [страницы бета-версии](https://github.com/Nsch11/nine-plasmoid/releases/tag/v0.1.0-beta.1).
+1. [Соберите пакет](#сборка-и-обратная-связь) `nine-0.1.1.plasmoid` или проверьте его наличие на [странице выпусков](https://github.com/Nsch11/nine-plasmoid/releases). Для старой версии 0.1.0 нужна Qt 6.10.
 2. В Plasma откройте **«Добавить виджеты» → «Получить новые виджеты» → «Установить виджет из локального файла»**. Выберите скачанный пакет.
 3. Найдите **NINE** и добавьте его на панель. Сохраните прежнее меню, пока пробуете бету.
 
@@ -55,9 +55,9 @@
 
 ```sh
 # Установка
-kpackagetool6 --type Plasma/Applet --install ./nine-0.1.0.plasmoid
+kpackagetool6 --type Plasma/Applet --install ./nine-0.1.1.plasmoid
 # Обновление предыдущего выпуска NINE
-kpackagetool6 --type Plasma/Applet --upgrade ./nine-0.1.0.plasmoid
+kpackagetool6 --type Plasma/Applet --upgrade ./nine-0.1.1.plasmoid
 # Удаление после снятия виджета с панели
 kpackagetool6 --type Plasma/Applet --remove io.github.nsch11.nine
 ```
@@ -71,6 +71,8 @@ kpackagetool6 --type Plasma/Applet --remove io.github.nsch11.nine
 ## Сборка и обратная связь
 
 В каталоге исходников выполните `python3 scripts/build.py`. Нужны Python 3.9 или новее и GNU gettext с программой `msgfmt`. В каталоге `dist/` появятся установочный пакет, архив исходников и контрольные суммы SHA-256. Сценарий не запускает Plasma.
+
+Для проверки сортировки запустите `qmltestrunner -platform offscreen -input tests` из каталога проекта. Понадобятся Qt 6 и модуль QtTest для QML.
 
 [Сообщить об ошибке](https://github.com/Nsch11/nine-plasmoid/issues) можно на русском. Укажите версии Plasma и Qt, масштаб экрана, вид меню и шаги для повторения ошибки. Уберите личные данные со снимков экрана.
 

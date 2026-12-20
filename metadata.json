@@ -20,7 +20,7 @@
         "Id": "io.github.nsch11.nine",
         "License": "GPL-2.0+",
         "Name": "NINE",
-        "Version": "0.1.0",
+        "Version": "0.1.1",
         "Description[ru]": "Меню приложений для KDE Plasma с закреплёнными и недавними программами и сеткой категорий",
         "Description[de]": "Anwendungsmenü für KDE Plasma mit Favoriten, zuletzt verwendeten Anwendungen und einem Kategorienraster"
     },

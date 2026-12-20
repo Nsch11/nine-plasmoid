@@ -94,7 +94,7 @@ def main():
     widget = f"nine-{version}.plasmoid"
     base = f"nine-plasmoid-{version}"
     sources = dict(files)
-    for path in ("scripts/build.py", "docs/RELEASE.md", ".gitignore"):
+    for path in ("scripts/build.py", "tests/tst_AppSortModel.qml", "docs/RELEASE.md", ".gitignore"):
         sources[path] = read_file(path)
     # Keep the gallery in the source archive. The installed widget needs only its icon.
     for language in ("en", "ru"):

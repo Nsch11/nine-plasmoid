@@ -7,7 +7,7 @@
   Keep pinned and recent apps together, or open straight into a grid you can filter by category.
 </p>
 <p align="center">
-  <a href="https://github.com/Nsch11/nine-plasmoid/releases/download/v0.1.0-beta.1/nine-0.1.0.plasmoid"><strong>Download 0.1.0 Beta</strong></a> ·
+  <a href="https://github.com/Nsch11/nine-plasmoid/releases"><strong>Beta downloads</strong></a> ·
   <a href="#install">Install</a> ·
   <a href="README.ru.md">Русский</a> ·
   <a href="https://github.com/Nsch11/nine-plasmoid/issues">Report a bug</a>
@@ -18,8 +18,8 @@
   <a href="docs/screenshots/grid-en.png"><img src="docs/screenshots/grid-en.png" width="49%" alt="All apps in the light theme, with a category strip below the grid"></a>
 </p>
 
-**Plasma 6 · Qt 6.10 or later · English, Russian and German**<br>
-NINE uses Plasma’s private Kicker module, Plasma5Support and Qt’s FolderListModel. Developed on Plasma 6.6.7 and Qt 6.10.2.
+**Plasma 6 · English, Russian and German**<br>
+NINE uses Plasma’s private Kicker module, Plasma5Support and Qt’s FolderListModel. We tested the menu views offscreen on Plasma 6.3 with Qt 6.8.2 and Plasma 6.6 with Qt 6.10.2. The sorting tests also pass on Qt 6.6.3.
 
 ## Find and organize apps
 
@@ -42,7 +42,7 @@ The screenshots show NINE’s QML views rendered with demo data, Breeze colors a
 
 ## Install
 
-1. Download **[nine-0.1.0.plasmoid](https://github.com/Nsch11/nine-plasmoid/releases/download/v0.1.0-beta.1/nine-0.1.0.plasmoid)** from the [beta release](https://github.com/Nsch11/nine-plasmoid/releases/tag/v0.1.0-beta.1).
+1. [Build](#build-and-contribute) `nine-0.1.1.plasmoid` or check [Releases](https://github.com/Nsch11/nine-plasmoid/releases) for a prebuilt package. The older 0.1.0 package requires Qt 6.10.
 2. In Plasma, open **Add Widgets → Get New Widgets → Install Widget From Local File** and select the downloaded package.
 3. Search for **NINE** and add it to your panel. Keep your current launcher while trying the beta.
 
@@ -55,9 +55,9 @@ Run the command you need from the directory containing the package.
 
 ```sh
 # Install
-kpackagetool6 --type Plasma/Applet --install ./nine-0.1.0.plasmoid
+kpackagetool6 --type Plasma/Applet --install ./nine-0.1.1.plasmoid
 # Upgrade an older NINE release
-kpackagetool6 --type Plasma/Applet --upgrade ./nine-0.1.0.plasmoid
+kpackagetool6 --type Plasma/Applet --upgrade ./nine-0.1.1.plasmoid
 # Remove NINE after taking it off the panel
 kpackagetool6 --type Plasma/Applet --remove io.github.nsch11.nine
 ```
@@ -71,6 +71,8 @@ Launch counts stay in local settings. Search uses KDE runners. Weather and the `
 ## Build and contribute
 
 Run `python3 scripts/build.py` with Python 3.9+ and GNU gettext (`msgfmt`). The script creates the installer, matching source archive and SHA-256 checksums in `dist/` without starting Plasma.
+
+To test sorting, run `qmltestrunner -platform offscreen -input tests` from the project directory with Qt 6 and the QtTest QML module installed.
 
 [Report an issue](https://github.com/Nsch11/nine-plasmoid/issues) with your Plasma and Qt versions, display scale, layout and steps to reproduce it. Please remove private details from screenshots.
 

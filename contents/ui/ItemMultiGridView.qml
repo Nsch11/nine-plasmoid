@@ -1,4 +1,4 @@
-// NINE contributors modified this file on 2026-12-20. See SOURCES.md.
+// NINE contributors modified this file on 2026-12-21. See SOURCES.md.
 /*
 SPDX-FileCopyrightText: 2015 Eike Hein <hein@kde.org>
 
@@ -40,12 +40,12 @@ FocusScope {
 
     property alias model: repeater.model
     property alias count: repeater.count
-    // Reuse the live Kicker sections and their sort proxies. Empty categories
+    // Reuse the live Kicker sections in both category views. Empty categories
     // disappear from navigation and a rebuilt model invalidates the selection.
     readonly property var categories: {
         const result = [];
         for (const section of itemColumn.children) {
-            if (section && "rawApps" in section && section.rawApps && section.rawApps.count > 0 && section.title)
+            if (section && "apps" in section && section.apps && section.apps.count > 0 && section.title)
                 result.push(section);
         }
         return result;
@@ -156,18 +156,8 @@ FocusScope {
 
                     property Item itemGrid: gridView
                     readonly property alias title: categoryLabel.text
-                    readonly property var apps: sortedCategory.item || rawApps
+                    readonly property var apps: repeater.model ? repeater.model.modelForRow(index) : null
                     property bool sectionCollapsed: false
-                    readonly property var rawApps: repeater.model ? repeater.model.modelForRow(index) : null
-                    Loader {
-                        id: sortedCategory
-                        active: itemMultiGrid.sortMode > 0 && !!itemTest.rawApps
-                        sourceComponent: AppSortModel {
-                            model: itemTest.rawApps
-                            sortMode: itemMultiGrid.sortMode
-                            dates: itemMultiGrid.dates
-                        }
-                    }
 
                     Column {
                         id: sectionLayout
@@ -218,7 +208,7 @@ FocusScope {
                                     if (!repeater.model) return ""
                                     var idx = repeater.model.index(index, 0)
                                     var name = repeater.model.data(idx, Qt.DisplayRole)
-                                    return name || (itemTest.rawApps && itemTest.rawApps.description) || ""
+                                    return name || (itemTest.apps && itemTest.apps.description) || ""
                                 }
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
@@ -343,6 +333,8 @@ FocusScope {
                                 verticalScrollBarPolicy: PlasmaComponents.ScrollBar.AlwaysOff
                                 bypassArrowNav: true
                                 model: itemMultiGrid.indexOnly ? null : itemTest.apps
+                                sortMode: itemMultiGrid.sortMode
+                                dates: itemMultiGrid.dates
 
                                 onFocusChanged: {
                                     if (focus) {
